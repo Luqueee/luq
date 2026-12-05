@@ -2,13 +2,10 @@ import { spawn } from 'node:child_process';
 import { mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { compose, renderInfra } from '@luqu/compose';
-import { withEnvironment } from '@luqu/runtime';
 import { startVitest } from 'vitest/node';
 import { projects } from './load';
-import { prepare, prepareBinding, staleFiles } from './prepare';
+import { prepareBinding } from './prepare';
 import type { Bindings, Luqu } from '../environment';
-import type { DecodedProject } from './config-schema';
-import type { AdapterRegistry } from './load';
 
 /** Options shared by every command: the same defaults as running `luqu` in a shell. */
 export interface CommandOptions {
@@ -35,28 +32,20 @@ export interface CheckedProject {
 
 async function context(options: CommandOptions) {
   const cwd = await realpath(options.cwd ?? process.cwd());
-  const { entries, registry, luqu } = await projects(cwd, options.project);
-  return { cwd, entries, registry, luqu, signal: options.signal ?? new AbortController().signal };
+  const { registry, luqu } = await projects(cwd, options.project);
+  return { cwd, registry, luqu, signal: options.signal ?? new AbortController().signal };
 }
 
-/** Discovers the services of each project and writes its generated clients (`luqu generate`). */
+/** Discovers source-backed bindings and writes their generated contracts. */
 export async function generateProjects(
   options: CommandOptions = {},
 ): Promise<readonly GeneratedProject[]> {
-  const { cwd, entries, registry, signal, luqu } = await context(options);
+  const { cwd, registry, signal, luqu } = await context(options);
   const generated: GeneratedProject[] = [];
-  if (luqu) {
-    for (const [name, source] of Object.entries(luqu.sources())) {
-      if (options.project !== undefined && options.project !== name) continue;
-      signal.throwIfAborted();
-      await prepareBinding({ cwd, name, source, registry, signal, write: true });
-      generated.push({ project: name, files: [`.luqu/${name}/contract.ts`] });
-    }
-    return generated;
-  }
-  for (const [name, project] of entries) {
+  for (const [name, binding] of Object.entries(luqu.sources())) {
+    if (options.project !== undefined && options.project !== name) continue;
     signal.throwIfAborted();
-    const { files } = await prepare({ cwd, name, project, registry, signal });
+    const files = await prepareBinding({ cwd, name, ...binding, registry, signal, write: true });
     generated.push({ project: name, files });
   }
   return generated;
@@ -66,58 +55,15 @@ export async function generateProjects(
 export async function checkProjects(
   options: CommandOptions = {},
 ): Promise<readonly CheckedProject[]> {
-  const { cwd, entries, registry, signal, luqu } = await context(options);
+  const { cwd, registry, signal, luqu } = await context(options);
   const checked: CheckedProject[] = [];
-  if (luqu) {
-    for (const [name, source] of Object.entries(luqu.sources())) {
-      if (options.project !== undefined && options.project !== name) continue;
-      signal.throwIfAborted();
-      const stale = await prepareBinding({ cwd, name, source, registry, signal, write: false });
-      checked.push({ project: name, stale: stale ? [`.luqu/${name}/contract.ts`] : [] });
-    }
-    return checked;
-  }
-  for (const [name, project] of entries) {
+  for (const [name, binding] of Object.entries(luqu.sources())) {
+    if (options.project !== undefined && options.project !== name) continue;
     signal.throwIfAborted();
-    checked.push({
-      project: name,
-      stale: await staleFiles({ cwd, name, project, registry, signal }),
-    });
+    const stale = await prepareBinding({ cwd, name, ...binding, registry, signal, write: false });
+    checked.push({ project: name, stale });
   }
   return checked;
-}
-
-async function runProject(options: {
-  readonly cwd: string;
-  readonly name: string;
-  readonly project: DecodedProject;
-  readonly registry: AdapterRegistry;
-  readonly signal: AbortSignal;
-}): Promise<void> {
-  const { cwd, name, project, signal } = options;
-  const { manifest } = await prepare(options);
-  const services = Object.fromEntries(
-    Object.entries(project.services).map(([id, config]) => [
-      id,
-      {
-        ...config.process,
-        cwd: resolve(cwd, config.process.cwd),
-      },
-    ]),
-  );
-  await withEnvironment(
-    services,
-    async (urls) => {
-      await startVitest([], {
-        root: cwd,
-        run: true,
-        config: false,
-        include: [...project.include],
-        provide: { luquSession: { project: name, manifest, urls } },
-      });
-    },
-    signal,
-  );
 }
 
 /** Runs `node --test` in `cwd`; each file reads the outputs of the resources from `LUQU_OUTPUTS`. */
@@ -159,17 +105,10 @@ async function runLuqu(
   }
 }
 
-/**
- * Generates and runs the tests (`luqu test`). A config that exports a `luqu` project acquires its
- * resources and runs every test file; a project config starts its services and runs its includes.
- */
+/** Acquires the project's resources and runs its tests. */
 export async function testProjects(options: CommandOptions = {}): Promise<void> {
-  const { cwd, entries, registry, luqu, signal } = await context(options);
-  if (luqu) return runLuqu(luqu, { cwd, runner: options.runner ?? 'vitest', signal });
-  for (const [name, project] of entries) {
-    signal.throwIfAborted();
-    await runProject({ cwd, name, project, registry, signal });
-  }
+  const { cwd, luqu, signal } = await context(options);
+  return runLuqu(luqu, { cwd, runner: options.runner ?? 'vitest', signal });
 }
 
 /**
@@ -180,8 +119,6 @@ export async function introspectProject(
   options: CommandOptions & { readonly name: string; readonly check: boolean },
 ): Promise<void> {
   const { cwd, luqu, signal } = await context(options);
-  if (!luqu)
-    throw new Error('luqu introspect needs a config whose default export is a luqu project');
   const { path, stale } = await luqu.introspect(options.name, {
     dir: resolve(cwd, '.luqu'),
     check: options.check,

@@ -1,9 +1,6 @@
 import { expect, it } from 'vitest';
 import type { PortableHttpContract, PortableHttpOperation } from '@luqu/contracts';
-import {
-  generateProjectClients,
-  generateServiceContract,
-} from '../../../src/generation/http/project-clients';
+import { generateServiceContract } from '../../../src/generation/http/project-clients';
 import { decodeContract } from '../../../src/generation/http/portable';
 
 const source = 'root0/api.go';
@@ -37,45 +34,45 @@ const contract = (operations: readonly PortableHttpOperation[]): PortableHttpCon
 });
 
 it('generates header aliases and preserves required and optional inputs', async () => {
-  const generated = await generateProjectClients('demo', {
-    api: contract([
+  const generated = await generateServiceContract(
+    'api',
+    contract([
       operation('bodyAndOptionalHeader', [header('X-Token', false)], true),
       operation('optionalOnly', [header('X-Optional', false)]),
       operation('requiredHeader', [header('X-Token', true)], false),
       operation('withoutInput', []),
     ]),
-  });
-  const manifest: unknown = JSON.parse(generated.manifest);
+  );
+  const manifest: unknown = JSON.parse(
+    generated.split('generated<Client>(')[1]?.slice(0, -3) ?? '',
+  );
   expect(manifest).toMatchObject({
-    services: {
-      api: {
-        operations: [
-          { headers: [{ name: 'X-Token', required: false, schema: 'schema0' }] },
-          { headers: [{ name: 'X-Optional', required: false, schema: 'schema0' }] },
-          { headers: [{ name: 'X-Token', required: true, schema: 'schema0' }] },
-          { id: 'withoutInput' },
-        ],
-      },
-    },
+    operations: [
+      { headers: [{ name: 'X-Token', required: false, schema: 'schema0' }] },
+      { headers: [{ name: 'X-Optional', required: false, schema: 'schema0' }] },
+      { headers: [{ name: 'X-Token', required: true, schema: 'schema0' }] },
+      { id: 'withoutInput' },
+    ],
   });
-  expect(manifest).not.toHaveProperty('services.api.operations.3.headers');
-  expect(generated.declarations).toContain(
+  expect(manifest).not.toHaveProperty('operations.3.headers');
+  expect(generated).toContain(
     `"bodyAndOptionalHeader": (input: { body: LuquService0Operation0.GeneratedTypes['body']; headers?: LuquService0Operation0.GeneratedTypes['headers'] }`,
   );
-  expect(generated.declarations).toContain(
+  expect(generated).toContain(
     `"optionalOnly": (input?: { headers?: LuquService0Operation1.GeneratedTypes['headers'] }`,
   );
-  expect(generated.declarations).toContain(
+  expect(generated).toContain(
     `"requiredHeader": (input: { body?: LuquService0Operation2.GeneratedTypes['body']; headers: LuquService0Operation2.GeneratedTypes['headers'] }`,
   );
-  expect(generated.declarations).toContain('"withoutInput": (input?: undefined');
-  expect(generated.declarations).toMatch(/"X-Token": \w+\s*\n/);
-  expect(generated.declarations).toMatch(/"X-Optional"\?: \w+\s*\n/);
+  expect(generated).toContain('"withoutInput": (input?: undefined');
+  expect(generated).toMatch(/"X-Token": \w+\s*\n/);
+  expect(generated).toMatch(/"X-Optional"\?: \w+\s*\n/);
 });
 
 it('generates path and query manifest entries and input types', async () => {
-  const generated = await generateProjectClients('demo', {
-    api: contract([
+  const generated = await generateServiceContract(
+    'api',
+    contract([
       {
         ...operation('query', [
           { name: 'id', in: 'path', required: true, schema },
@@ -85,21 +82,17 @@ it('generates path and query manifest entries and input types', async () => {
         path: '/users/{id}',
       },
     ]),
-  });
-  expect(JSON.parse(generated.manifest)).toMatchObject({
-    services: {
-      api: {
-        operations: [
-          {
-            method: 'GET',
-            params: [{ name: 'id', schema: 'schema0' }],
-            query: [{ name: 'q', required: false, schema: 'schema0' }],
-          },
-        ],
+  );
+  expect(JSON.parse(generated.split('generated<Client>(')[1]?.slice(0, -3) ?? '')).toMatchObject({
+    operations: [
+      {
+        method: 'GET',
+        params: [{ name: 'id', schema: 'schema0' }],
+        query: [{ name: 'q', required: false, schema: 'schema0' }],
       },
-    },
+    ],
   });
-  expect(generated.declarations).toContain(
+  expect(generated).toContain(
     `"query": (input: { path: LuquService0Operation0.GeneratedTypes['path']; query?: LuquService0Operation0.GeneratedTypes['query'] }`,
   );
 });
@@ -119,9 +112,7 @@ it('rejects invalid project operations with the operation id', async () => {
     { ...base, method: 'GET' as const, requestBody: { required: true, schema } },
     { ...base, parameters: [header('X', true), header('x', false)] },
   ]) {
-    await expect(generateProjectClients('demo', { api: contract([invalid]) })).rejects.toThrow(
-      'invalid',
-    );
+    await expect(generateServiceContract('api', contract([invalid]))).rejects.toThrow('api');
   }
   expect(() =>
     decodeContract(
@@ -170,12 +161,9 @@ it('generates a deterministic service contract with shared schemas and declared 
   };
   const input = contract([get, post]);
   const text = await generateServiceContract('api', input);
-  const legacy = await generateProjectClients('demo', { api: input });
-  const service: unknown = JSON.parse(text.split('generated<Client>(')[1]?.slice(0, -3) ?? '');
   expect(text).toBe(await generateServiceContract('api', contract([post, get])));
   expect(text).toContain('// Generated by luqu for "api"; do not edit.');
   expect(text).toContain("import { generated } from 'luqu';");
-  expect(JSON.parse(legacy.manifest)).toMatchObject({ services: { api: service } });
   expect(text).toContain("path: LuquService0Operation1.GeneratedTypes['path']");
   expect(text).toContain("body: LuquService0Operation0.GeneratedTypes['body']");
   expect(text).toContain('status: 404; ok: false');

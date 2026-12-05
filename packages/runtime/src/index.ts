@@ -1,5 +1,5 @@
-export { service, withEnvironment } from './processes';
-export type { ServiceOptions, ServiceProcess } from './processes';
+export { service } from './processes';
+export type { ServiceOptions } from './processes';
 export { container, external } from './providers';
 export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers';
 export { LuquError, handle, isRow, ref } from './resources';

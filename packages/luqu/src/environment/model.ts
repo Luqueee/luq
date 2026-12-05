@@ -16,7 +16,14 @@ import type {
   ValueOptions,
   Values,
 } from './bindings';
+
 import type { Running } from './runner';
+
+type SourceOptions =
+  | { readonly source?: ServiceSource; readonly openapi?: never }
+  | { readonly source: ServiceSource; readonly openapi?: string };
+export type BindingOptions = SourceOptions & { readonly timeoutMs?: number };
+export type SourceBinding = { readonly source: ServiceSource; readonly openapi?: string };
 
 /**
  * An immutable project description: capabilities, resources and values, composed by name.
@@ -81,7 +88,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   bind<const Name extends string, R extends Resource>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options?: { readonly timeoutMs?: number; readonly source?: ServiceSource },
+    options?: BindingOptions,
   ): Luqu<B & { readonly [K in Name]: ResourceBinding<OutputsOf<R>> }>;
   /**
    * Declares a service whose HTTP API is described by a contract: the test gets `{ url, client }`.
@@ -105,7 +112,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   >(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: { readonly contract: C; readonly timeoutMs?: number; readonly source?: ServiceSource },
+    options: BindingOptions & { readonly contract: C },
   ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, HttpClient<C>> }>;
   /**
    * Declares a service using a generated contract.
@@ -118,11 +125,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   bind<const Name extends string, R extends Resource<{ readonly url: string }>, Client>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: {
-      readonly contract: Generated<Client>;
-      readonly timeoutMs?: number;
-      readonly source?: ServiceSource;
-    },
+    options: BindingOptions & { readonly contract: Generated<Client> },
   ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
   /**
    * Declares a database whose generated schema types the read access: the test gets `{ url, client }`.
@@ -142,7 +145,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: { readonly schema: S; readonly timeoutMs?: number; readonly source?: ServiceSource },
+    options: BindingOptions & { readonly schema: S },
   ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, DatabaseClient<S>> }>;
   /**
    * Declares a value built in the test process: a database helper, a generated client, a fake clock.
@@ -192,5 +195,5 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    */
   with(overrides: Overrides<B>, options?: { readonly plugins?: readonly Plugin[] }): Luqu<B>;
   /** Returns the discovery sources declared on resource bindings. */
-  sources(): Readonly<Record<string, ServiceSource>>;
+  sources(): Readonly<Record<string, SourceBinding>>;
 }

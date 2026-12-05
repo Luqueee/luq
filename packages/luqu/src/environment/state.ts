@@ -21,6 +21,7 @@ export interface ResourceEntry {
   readonly client?: ClientFactory;
   readonly timeoutMs?: number;
   readonly source?: ServiceSource;
+  readonly openapi?: string;
 }
 
 export interface ValueEntry {
@@ -44,10 +45,20 @@ export function invoke(fn: unknown, argument: unknown): unknown {
   return result;
 }
 
+function checkSource(options?: { readonly source?: ServiceSource; readonly openapi?: string }) {
+  if (options?.openapi !== undefined && options.source === undefined)
+    throw new LuquError('invalid_binding', 'OpenAPI output requires a source');
+}
+
 export function fromDefinition(
   definition: unknown,
-  options?: ClientOptions & { readonly timeoutMs?: number; readonly source?: ServiceSource },
+  options?: ClientOptions & {
+    readonly timeoutMs?: number;
+    readonly source?: ServiceSource;
+    readonly openapi?: string;
+  },
 ): Entry {
+  checkSource(options);
   const client = clientOf(options);
   const build =
     typeof definition === 'function'
@@ -59,16 +70,18 @@ export function fromDefinition(
     ...(client ? { client } : {}),
     ...(options?.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
     ...(options?.source === undefined ? {} : { source: options.source }),
+    ...(options?.openapi === undefined ? {} : { openapi: options.openapi }),
   };
 }
 
 export function keepClient(
   entry: ResourceEntry,
-): Pick<ResourceEntry, 'client' | 'timeoutMs' | 'source'> {
+): Pick<ResourceEntry, 'client' | 'timeoutMs' | 'source' | 'openapi'> {
   return {
     ...(entry.client ? { client: entry.client } : {}),
     ...(entry.timeoutMs === undefined ? {} : { timeoutMs: entry.timeoutMs }),
     ...(entry.source === undefined ? {} : { source: entry.source }),
+    ...(entry.openapi === undefined ? {} : { openapi: entry.openapi }),
   };
 }
 

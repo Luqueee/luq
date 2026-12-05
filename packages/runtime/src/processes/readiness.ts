@@ -1,7 +1,7 @@
 import { Effect } from 'effect';
 import { httpReady, tcpOpen, waitUntil } from '../providers';
 import type { OwnedChild } from './child';
-import type { ServiceProcess } from './model';
+import type { ProcessConfig } from './model';
 
 function baseUrl(marker: string): string {
   if (!/^http:\/\/127\.0\.0\.1:[0-9]+\/?$/.test(marker))
@@ -11,7 +11,7 @@ function baseUrl(marker: string): string {
   return url.origin;
 }
 
-export function waitForReady(child: OwnedChild, service: ServiceProcess, name: string) {
+export function waitForReady(child: OwnedChild, service: ProcessConfig, name: string) {
   const timeoutMs = service.ready.timeoutMs ?? 30_000;
   const deadline = Date.now() + timeoutMs;
   const stopped = Effect.promise(() => child.stopped).pipe(

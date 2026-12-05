@@ -3,7 +3,6 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { LuquConfig } from 'luqu';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
@@ -45,7 +44,7 @@ function run(...args: string[]) {
 }
 
 it('generates typed clients for Gin routes with binding rules and basic auth and calls them', () => {
-  const config: LuquConfig = {
+  const config = {
     projects: {
       'methods-gin': {
         include: ['resource.test.ts'],
@@ -73,15 +72,19 @@ it('generates typed clients for Gin routes with binding rules and basic auth and
       },
     },
   };
-  writeFileSync(
-    join(root, 'luqu.config.ts'),
-    `import { defineTestConfig } from 'luqu';\nexport default defineTestConfig(${JSON.stringify(config)});\n`,
-  );
+  const api = config.projects['methods-gin'].services.api;
+  const configure = (contract: boolean) =>
+    writeFileSync(
+      join(root, 'luqu.config.ts'),
+      `import { luqu, service } from 'luqu';\n${contract ? "import { contract } from './.luqu/api/contract';" : ''}\nexport default luqu.bind('api', service(${JSON.stringify(api.process)}), { source: ${JSON.stringify(api.source)}${contract ? ', contract' : ''} });\n`,
+    );
+  configure(false);
   const generation = run('generate');
   expect(generation.status, generation.stdout + generation.stderr).toBe(0);
-  const manifest = readFileSync(join(root, '.luqu/methods-gin/clients.json'), 'utf8');
-  expect(manifest).toContain('"method": "GET"');
-  expect(manifest).toContain('"method": "DELETE"');
+  const manifest = readFileSync(join(root, '.luqu/api/contract.ts'), 'utf8');
+  expect(manifest).toContain('getUser');
+  expect(manifest).toContain('deleteUser');
+  configure(true);
   expect(manifest).toContain('"minLength": 3');
   expect(manifest).toContain('"Authorization"');
   execFileSync(
@@ -100,7 +103,7 @@ it('generates typed clients for Gin routes with binding rules and basic auth and
       'esnext',
       '--types',
       'node',
-      join(root, '.luqu/methods-gin/clients.d.ts'),
+      join(root, '.luqu/api/contract.ts'),
       join(root, 'resource.test.ts'),
     ],
     { cwd: root, stdio: 'inherit', timeout: 20_000 },

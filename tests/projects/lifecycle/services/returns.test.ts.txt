@@ -1,11 +1,12 @@
 import { expect } from 'vitest';
-import { project } from 'luqu/vitest';
+import { vitest } from 'luqu/vitest';
+import lq from './luqu.config';
 
-const { test } = project('returns');
-test('only uses the returns environment and its relaxed billing operation', async ({ clients }) => {
-  const result = await clients.billing.refund({ body: {} });
+const test = lq.test(vitest);
+test('only uses the returns environment and its relaxed billing operation', { needs: ['orders', 'billing'] }, async ({ orders, billing }) => {
+  const result = await billing.client.refund({ body: {} });
   expect(result).toMatchObject({ status: 200, data: { email: '' } });
-  const order = await clients.orders.submit({ body: { email: 'returns@example.com' } });
+  const order = await orders.client.submit({ body: { email: 'returns@example.com' } });
   expect(order.response.headers.get('x-project')).toBe('returns');
   expect(new URL(result.response.url).origin).toBe(order.response.headers.get('x-billing'));
 });

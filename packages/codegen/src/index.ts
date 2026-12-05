@@ -2,9 +2,8 @@ export {
   checkGenerated,
   generateClient,
   generateOpenApi,
-  generateProjectClients,
   generateServiceContract,
   writeGenerated,
 } from './generation';
-export type { GeneratedArtifacts, GeneratedProjectClients } from './generation';
+export type { GeneratedArtifacts } from './generation';
 export { bundleSchemas, listKeys, mapKeys, scalarKeys, schemaKeys } from './schemas';

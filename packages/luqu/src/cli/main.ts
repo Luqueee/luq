@@ -7,13 +7,13 @@ import {
 } from './commands';
 
 const usage =
-  'Usage: luqu <generate [name] [--check]|test [--runner=vitest|node:test]|introspect <name> [--check]|compose <name> <file>... [--check]> [project]';
+  'Usage: luqu <generate [name] [--check]|test [--runner=vitest|node:test]|introspect <name> [--check]|compose <name> <file>... [--check]>';
 const runners = ['vitest', 'node:test'] as const;
 const runnerFlag = '--runner=';
 /** What each command accepts: the `--check` flag, the `--runner` flag and how many names. */
 const accepts = {
   generate: { check: true, runner: false, names: [0, 1] },
-  test: { check: false, runner: true, names: [0, 1] },
+  test: { check: false, runner: true, names: [0, 0] },
   introspect: { check: true, runner: false, names: [1, 1] },
   compose: { check: true, runner: false, names: [2, Infinity] },
 } as const;
@@ -50,17 +50,12 @@ function parse(args: readonly string[]) {
 async function generate(options: Parameters<typeof generateProjects>[0], check: boolean) {
   if (!check) {
     const generated = await generateProjects(options);
-    if (generated.length === 0) console.log('Nothing to generate: this config has no projects');
-    for (const { project: name, files } of generated)
-      console.log(
-        files.includes(`.luqu/${name}/contract.ts`)
-          ? `Generated .luqu/${name}/contract.ts`
-          : `Generated .luqu/${name}/clients.json and clients.d.ts`,
-      );
+    if (generated.length === 0) console.log('Nothing to generate: this config has no sources');
+    for (const { files } of generated) console.log(`Generated ${files.join(', ')}`);
     return;
   }
   const checked = await checkProjects(options);
-  if (checked.length === 0) console.log('Nothing to generate: this config has no projects');
+  if (checked.length === 0) console.log('Nothing to generate: this config has no sources');
   const stale = checked.flatMap(({ stale: files }) => files);
   if (stale.length)
     throw new Error(`Generated files are out of date: ${stale.join(', ')}. Run luqu generate.`);

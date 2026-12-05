@@ -72,8 +72,8 @@ it('binds a generated client and validates requests and statuses', async () => {
     timeoutMs: 1000,
   });
   const child = project.with({ api: external({ url }) });
-  expect(project.sources()).toEqual({ api: source });
-  expect(child.sources()).toEqual({ api: source });
+  expect(project.sources()).toEqual({ api: { source } });
+  expect(child.sources()).toEqual({ api: { source } });
   await using env = await child.start(['api']);
   await env.api.client.get({ path: { id: 'a/b' }, query: { tag: 'x y' } });
   expect(requests[0]).toBe('GET /users/a%2Fb?tag=x%20y');

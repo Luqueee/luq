@@ -49,8 +49,8 @@ it('runs the checkout pilot cold and warm against persisted invoices', () => {
     writeFileSync(wrapper, `#!/bin/sh\nprintf x >> '${count}'\nexec '${analyzer}' "$@"\n`);
     chmodSync(wrapper, 0o755);
     const goBin = join(execFileSync('go', ['env', 'GOROOT'], { encoding: 'utf8' }).trim(), 'bin');
-    const run = () =>
-      spawnSync(process.execPath, [cli, 'test', 'checkout'], {
+    const run = (command: string) =>
+      spawnSync(process.execPath, [cli, command], {
         cwd: root,
         encoding: 'utf8',
         timeout: 30_000,
@@ -63,10 +63,18 @@ it('runs the checkout pilot cold and warm against persisted invoices', () => {
           NO_COLOR: '1',
         },
       });
-    const cold = run();
+    const configPath = join(root, 'luqu.config.ts');
+    const config = readFileSync(configPath, 'utf8');
+    writeFileSync(
+      configPath,
+      config.replace(/^import \{ contract as .*\n/gm, '').replace(/^    contract: .*,$/gm, ''),
+    );
+    const generated = run('generate');
+    expect(generated.status, generated.stdout + generated.stderr).toBe(0);
+    writeFileSync(configPath, config);
+    const cold = run('test');
     expect(cold.status, cold.stdout + cold.stderr).toBe(0);
     expect(readFileSync(count, 'utf8')).toBe('x');
-    const directory = join(root, '.luqu', 'checkout');
     execFileSync(
       process.execPath,
       [
@@ -83,20 +91,19 @@ it('runs the checkout pilot cold and warm against persisted invoices', () => {
         'esnext',
         '--types',
         'node',
-        join(directory, 'clients.d.ts'),
+        ...['orders', 'billing'].map((name) => join(root, '.luqu', name, 'contract.ts')),
         join(root, 'checkout.test.ts'),
       ],
       { cwd: root, stdio: 'inherit', timeout: 10_000 },
     );
-    const outputs = [
-      join(directory, 'clients.json'),
-      join(directory, 'clients.d.ts'),
-      ...['orders', 'billing'].map((name) =>
-        join(directory, `source-${createHash('sha256').update(name).digest('hex')}.json`),
-      ),
-    ];
+    const outputs = ['orders', 'billing'].flatMap((name) => [
+      join(root, '.luqu', name, 'contract.ts'),
+      join(root, '.luqu', name, `source-${createHash('sha256').update(name).digest('hex')}.json`),
+    ]);
     const timestamps = outputs.map((path) => statSync(path).mtimeMs);
-    const warm = run();
+    const regenerated = run('generate');
+    expect(regenerated.status, regenerated.stdout + regenerated.stderr).toBe(0);
+    const warm = run('test');
     expect(warm.status, warm.stdout + warm.stderr).toBe(0);
     expect(readFileSync(count, 'utf8')).toBe('x');
     expect(outputs.map((path) => statSync(path).mtimeMs)).toEqual(timestamps);

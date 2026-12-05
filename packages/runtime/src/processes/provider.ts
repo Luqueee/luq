@@ -1,15 +1,15 @@
 import { Effect, Result } from 'effect';
 import type { Provider } from '../resources';
 import { spawnService, stopService } from './child';
-import type { ServiceProcess } from './model';
+import type { ProcessConfig } from './model';
 import { waitForReady } from './readiness';
 
-export const processProvider: Provider<ServiceProcess, { url: string }> = {
+export const processProvider: Provider<ProcessConfig, { url: string }> = {
   kind: 'process',
   ownership: 'owned',
   outputs: ['url'],
   async acquire(config, inputs, context) {
-    const child = spawnService({ ...config, env: inputs }, {});
+    const child = spawnService({ ...config, env: inputs });
     const outputs = { url: '' };
     return {
       outputs,

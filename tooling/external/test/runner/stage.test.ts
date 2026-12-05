@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { copyCaseFiles } from '../../src/runner/stage';
 
-it('materializes regular test templates and rejects ambiguous destinations', () => {
+it('materializes regular .ts.txt templates and rejects ambiguous destinations', () => {
   const root = mkdtempSync(join(tmpdir(), 'luqu-case-test-'));
   try {
     const source = join(root, 'source');

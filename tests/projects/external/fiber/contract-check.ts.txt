@@ -1,10 +1,10 @@
-import type { LuquProjects } from 'luqu/vitest';
+import type { Client } from './.luqu/forms/contract';
 
 type Assert<T extends true> = T;
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
   ? true
   : false;
-type BindStruct = LuquProjects['externalFiber']['forms']['bindStruct'];
+type BindStruct = Client['bindStruct'];
 type Input = Parameters<BindStruct>[0];
 type Body = NonNullable<Input extends { body: infer T } ? T : never>;
 type Success = Extract<Awaited<ReturnType<BindStruct>>, { status: 200 }>['data'];

@@ -19,7 +19,7 @@ export function copyCaseFiles(casePath: string, target: string): void {
   const destinations = new Set<string>();
   for (const entry of readdirSync(casePath, { withFileTypes: true })) {
     if (!entry.isFile()) continue;
-    const name = entry.name.endsWith('.test.ts.txt') ? entry.name.slice(0, -4) : entry.name;
+    const name = entry.name.endsWith('.ts.txt') ? entry.name.slice(0, -4) : entry.name;
     if (name !== 'case.json' && !name.endsWith('.ts')) continue;
     if (destinations.has(name)) throw new Error('Duplicate staged case file');
     destinations.add(name);
@@ -52,7 +52,7 @@ export function stage(root: string, destination: string, casePath: string): void
       moduleResolution: 'Bundler',
       types: ['node'],
     },
-    include: ['./*.ts', './.luqu/**/*.d.ts'],
+    include: ['./*.ts', './.luqu/**/*.ts'],
     exclude: ['./repo'],
   };
   writeFileSync(join(target, 'tsconfig.json'), JSON.stringify(config));

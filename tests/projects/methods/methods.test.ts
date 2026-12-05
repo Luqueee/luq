@@ -3,7 +3,6 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { LuquConfig } from 'luqu';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
@@ -45,27 +44,36 @@ function run(...args: string[]) {
 }
 
 it('generates typed clients for GET, PUT and DELETE routes and calls them', () => {
-  const config: LuquConfig = {
-    projects: {
-      methods: {
-        include: ['resource.test.ts'],
-        services: {
-          reader: service('getUser', 'GET'),
-          writer: service('putUser', 'PUT'),
-          remover: service('deleteUser', 'DELETE'),
-        },
-      },
-    },
+  const services = {
+    reader: service('getUser', 'GET'),
+    writer: service('putUser', 'PUT'),
+    remover: service('deleteUser', 'DELETE'),
   };
-  writeFileSync(
-    join(root, 'luqu.config.ts'),
-    `import { defineTestConfig } from 'luqu';\nexport default defineTestConfig(${JSON.stringify(config)});\n`,
-  );
+  const configure = (contracts: boolean) => {
+    const imports = contracts
+      ? Object.keys(services)
+          .map((name) => `import { contract as ${name} } from './.luqu/${name}/contract';`)
+          .join('\n')
+      : '';
+    const bindings = Object.entries(services)
+      .map(
+        ([name, value]) =>
+          `.bind('${name}', service(${JSON.stringify(value.process)}), { source: ${JSON.stringify(value.source)}${contracts ? `, contract: ${name}` : ''} })`,
+      )
+      .join('');
+    writeFileSync(
+      join(root, 'luqu.config.ts'),
+      `import { luqu, service } from 'luqu';\n${imports}\nexport default luqu${bindings};\n`,
+    );
+  };
+  configure(false);
+
   const generation = run('generate');
   expect(generation.status, generation.stdout + generation.stderr).toBe(0);
-  const manifest = readFileSync(join(root, '.luqu/methods/clients.json'), 'utf8');
-  expect(manifest).toContain('"method": "GET"');
-  expect(manifest).toContain('"method": "DELETE"');
+  const manifest = readFileSync(join(root, '.luqu/reader/contract.ts'), 'utf8');
+  expect(manifest).toContain('getUser');
+  expect(readFileSync(join(root, '.luqu/remover/contract.ts'), 'utf8')).toContain('deleteUser');
+  configure(true);
   execFileSync(
     'node',
     [
@@ -82,7 +90,7 @@ it('generates typed clients for GET, PUT and DELETE routes and calls them', () =
       'esnext',
       '--types',
       'node',
-      join(root, '.luqu/methods/clients.d.ts'),
+      ...Object.keys(services).map((name) => join(root, `.luqu/${name}/contract.ts`)),
       join(root, 'resource.test.ts'),
     ],
     { cwd: root, stdio: 'inherit', timeout: 20_000 },

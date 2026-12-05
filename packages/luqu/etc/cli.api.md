@@ -25,14 +25,11 @@ export interface CheckedProject {
     /** Project-relative paths that are missing or differ from a fresh generation. */
     readonly stale: readonly string[];
 }
-/** Discovers the services of each project and writes its generated clients (`luqu generate`). */
+/** Discovers source-backed bindings and writes their generated contracts. */
 export declare function generateProjects(options?: CommandOptions): Promise<readonly GeneratedProject[]>;
 /** Compares generated files with a fresh generation without writing anything (`luqu generate --check`). */
 export declare function checkProjects(options?: CommandOptions): Promise<readonly CheckedProject[]>;
-/**
- * Generates and runs the tests (`luqu test`). A config that exports a `luqu` project acquires its
- * resources and runs every test file; a project config starts its services and runs its includes.
- */
+/** Acquires the project's resources and runs its tests. */
 export declare function testProjects(options?: CommandOptions): Promise<void>;
 /**
  * Reads the schema of a database binding of a `luqu` project and writes `.luqu/<name>/schema.ts`

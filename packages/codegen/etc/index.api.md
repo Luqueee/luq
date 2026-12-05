@@ -26,8 +26,7 @@ export declare function generateClient(input: PortableHttpContract): Promise<Gen
 export { generateClient } from './generate.js';
 export type { GeneratedArtifacts } from './generate.js';
 export { checkGenerated, writeGenerated } from './artifacts.js';
-export { generateProjectClients, generateServiceContract } from './project-clients.js';
-export type { GeneratedProjectClients } from './project-clients.js';
+export { generateServiceContract } from './project-clients.js';
 export { generateOpenApi } from './openapi.js';
 ```
 
@@ -44,10 +43,6 @@ export declare function generateOpenApi(contract: PortableHttpContract, title: s
 
 ````text
 import type { PortableHttpContract } from '@luqu/contracts';
-export interface GeneratedProjectClients {
-    readonly manifest: string;
-    readonly declarations: string;
-}
 /**
  * Generate a TypeScript contract for a bound service.
  *
@@ -61,22 +56,20 @@ export interface GeneratedProjectClients {
  * ```
  */
 export declare function generateServiceContract(name: string, contract: PortableHttpContract): Promise<string>;
-/** Generate a project manifest and Vitest declaration from the same confirmed HTTP contracts. */
-export declare function generateProjectClients(project: string, contracts: Readonly<Record<string, PortableHttpContract>>): Promise<GeneratedProjectClients>;
 ````
 
 ## dist/generation/index.d.ts
 
 ```text
-export { checkGenerated, generateClient, generateOpenApi, generateProjectClients, generateServiceContract, writeGenerated, } from './http/index.js';
-export type { GeneratedArtifacts, GeneratedProjectClients } from './http/index.js';
+export { checkGenerated, generateClient, generateOpenApi, generateServiceContract, writeGenerated, } from './http/index.js';
+export type { GeneratedArtifacts } from './http/index.js';
 ```
 
 ## dist/index.d.ts
 
 ```text
-export { checkGenerated, generateClient, generateOpenApi, generateProjectClients, generateServiceContract, writeGenerated, } from './generation/index.js';
-export type { GeneratedArtifacts, GeneratedProjectClients } from './generation/index.js';
+export { checkGenerated, generateClient, generateOpenApi, generateServiceContract, writeGenerated, } from './generation/index.js';
+export type { GeneratedArtifacts } from './generation/index.js';
 export { bundleSchemas, listKeys, mapKeys, scalarKeys, schemaKeys } from './schemas/index.js';
 ```
 

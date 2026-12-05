@@ -2,14 +2,6 @@
   "version": 1,
   "packages": [
     {
-      "name": "@luqu/core",
-      "profile": "foundation",
-      "path": "packages/core",
-      "dependencies": [],
-      "entryPoints": ["packages/core/src/index.ts"],
-      "modules": ["@luqu/core/project"]
-    },
-    {
       "name": "@luqu/contracts",
       "profile": "contracts",
       "path": "packages/contracts",
@@ -139,7 +131,6 @@
       "profile": "cli",
       "path": "packages/luqu",
       "dependencies": [
-        "@luqu/core",
         "@luqu/contracts",
         "@luqu/discovery",
         "@luqu/discovery-go",
@@ -187,13 +178,6 @@
     }
   ],
   "modules": [
-    {
-      "id": "@luqu/core/project",
-      "package": "@luqu/core",
-      "path": "packages/core/src/project",
-      "entryPoints": ["packages/core/src/project/index.ts"],
-      "allowedModules": []
-    },
     {
       "id": "@luqu/contracts/http",
       "package": "@luqu/contracts",
@@ -555,12 +539,9 @@
       "path": "packages/luqu/src/config",
       "entryPoints": ["packages/luqu/src/config/index.ts"],
       "allowedModules": [
-        "@luqu/contracts/http",
-        "@luqu/discovery/adapter",
         "@luqu/discovery-go/fiber",
         "@luqu/discovery-go/gin",
         "@luqu/discovery-ts/frameworks/express",
-        "@luqu/runtime/processes",
         "@luqu/discovery-ts/frameworks/fastify"
       ]
     },
@@ -581,7 +562,7 @@
       "package": "luqu",
       "path": "packages/luqu/src/vitest",
       "entryPoints": ["packages/luqu/src/vitest/index.ts"],
-      "allowedModules": ["luqu/client-manifest", "luqu/environment"]
+      "allowedModules": ["luqu/environment"]
     },
     {
       "id": "luqu/environment/introspect",
