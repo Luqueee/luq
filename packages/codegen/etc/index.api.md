@@ -2,47 +2,23 @@
 
 <!-- Changes require maintainer review. -->
 
-## dist/generation/http/artifacts.d.ts
+## Exports
 
-```text
-import type { PortableHttpContract } from '@luqu/contracts';
+````text
 export declare function checkGenerated(contract: PortableHttpContract, directory: string): Promise<readonly string[]>;
+
 export declare function writeGenerated(contract: PortableHttpContract, directory: string): Promise<void>;
-```
 
-## dist/generation/http/generate.d.ts
-
-```text
-import type { PortableHttpContract } from '@luqu/contracts';
 export interface GeneratedArtifacts {
     readonly files: Readonly<Record<string, string>>;
 }
+
 export declare function generateClient(input: PortableHttpContract): Promise<GeneratedArtifacts>;
-```
 
-## dist/generation/http/index.d.ts
-
-```text
-export { generateClient } from './generate.js';
-export type { GeneratedArtifacts } from './generate.js';
-export { checkGenerated, writeGenerated } from './artifacts.js';
-export { generateServiceContract } from './project-clients.js';
-export { generateOpenApi } from './openapi.js';
-```
-
-## dist/generation/http/openapi.d.ts
-
-```text
-import type { PortableHttpContract } from '@luqu/contracts';
 export declare function generateOpenApi(contract: PortableHttpContract, title: string): {
     readonly files: Readonly<Record<string, string>>;
 };
-```
 
-## dist/generation/http/project-clients.d.ts
-
-````text
-import type { PortableHttpContract } from '@luqu/contracts';
 /**
  * Generate a TypeScript contract for a bound service.
  *
@@ -56,55 +32,25 @@ import type { PortableHttpContract } from '@luqu/contracts';
  * ```
  */
 export declare function generateServiceContract(name: string, contract: PortableHttpContract): Promise<string>;
+
+export declare function bundleSchemas(schemas: readonly PortableSchema[]): SchemaBundle;
+
+export declare const scalarKeys: Readonly<Record<string, true>>;
+
+export declare const schemaKeys: Readonly<Record<string, true>>;
+
+export declare const listKeys: Readonly<Record<string, true>>;
+
+export declare const mapKeys: Readonly<Record<string, true>>;
 ````
 
-## dist/generation/index.d.ts
+## Referenced, not exported
 
 ```text
-export { checkGenerated, generateClient, generateOpenApi, generateServiceContract, writeGenerated, } from './http/index.js';
-export type { GeneratedArtifacts } from './http/index.js';
-```
-
-## dist/index.d.ts
-
-```text
-export { checkGenerated, generateClient, generateOpenApi, generateServiceContract, writeGenerated, } from './generation/index.js';
-export type { GeneratedArtifacts } from './generation/index.js';
-export { bundleSchemas, listKeys, mapKeys, scalarKeys, schemaKeys } from './schemas/index.js';
-```
-
-## dist/schemas/index.d.ts
-
-```text
-export { bundleSchemas, listKeys, mapKeys, scalarKeys, schemaKeys } from './json-schema/index.js';
-```
-
-## dist/schemas/json-schema/bundle.d.ts
-
-```text
-import type { JsonValue, PortableSchema } from '@luqu/contracts';
 export interface SchemaBundle {
     readonly schema: {
         readonly $defs: Readonly<Record<string, JsonValue>>;
     };
     readonly names: ReadonlyMap<string, string>;
 }
-export declare function bundleSchemas(schemas: readonly PortableSchema[]): SchemaBundle;
-```
-
-## dist/schemas/json-schema/index.d.ts
-
-```text
-export { bundleSchemas } from './bundle.js';
-export { listKeys, mapKeys, scalarKeys, schemaKeys } from './keywords.js';
-```
-
-## dist/schemas/json-schema/keywords.d.ts
-
-```text
-export declare const scalarKeys: Readonly<Record<string, true>>;
-export declare const schemaKeys: Readonly<Record<string, true>>;
-export declare const listKeys: Readonly<Record<string, true>>;
-export declare const mapKeys: Readonly<Record<string, true>>;
-export declare function supportedKeyword(key: string): boolean;
 ```

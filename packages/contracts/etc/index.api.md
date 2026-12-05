@@ -2,11 +2,9 @@
 
 <!-- Changes require maintainer review. -->
 
-## dist/assembly/assemble.d.ts
+## Exports
 
 ```text
-import type { PortableHttpContract } from '../http/index.js';
-import type { DiscoveredOperation } from './model.js';
 export declare function assembleHttpContract(input: {
     readonly sources: readonly {
         readonly file: string;
@@ -14,27 +12,13 @@ export declare function assembleHttpContract(input: {
     }[];
     readonly operations: readonly DiscoveredOperation[];
 }): PortableHttpContract;
-```
 
-## dist/assembly/index.d.ts
-
-```text
-export { assembleHttpContract } from './assemble.js';
-export { ContractAssemblyError } from './model.js';
-export type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation } from './model.js';
-export { validateHttpOperations } from './validate.js';
-export type { HttpOperationRules } from './validate.js';
-```
-
-## dist/assembly/model.d.ts
-
-```text
-import type { JsonValue } from '../json-schema/index.js';
 export interface DiscoveredSchema {
     readonly file: string;
     readonly pointer: string;
     readonly schema: JsonValue;
 }
+
 export interface DiscoveredParameter extends DiscoveredSchema {
     readonly name: string;
     readonly in: 'path' | 'query' | 'header';
@@ -42,6 +26,7 @@ export interface DiscoveredParameter extends DiscoveredSchema {
     readonly style?: 'form';
     readonly explode?: true;
 }
+
 export interface DiscoveredOperation {
     readonly id: string;
     readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -54,17 +39,13 @@ export interface DiscoveredOperation {
         readonly status: number;
     })[];
 }
+
 export declare class ContractAssemblyError extends Error {
     readonly operation: string | undefined;
     readonly name = "ContractAssemblyError";
     constructor(message: string, operation: string | undefined);
 }
-```
 
-## dist/assembly/validate.d.ts
-
-```text
-import type { PortableHttpOperation } from '../http/index.js';
 export interface HttpOperationRules {
     /**
      * ADR 0006 rules (default): response statuses 200 to 599 and no request body on DELETE.
@@ -72,14 +53,10 @@ export interface HttpOperationRules {
      */
     readonly strict?: boolean;
 }
+
 /** Check the invariants every portable HTTP operation must hold, whoever produced it. */
 export declare function validateHttpOperations(operations: readonly PortableHttpOperation[], { strict }?: HttpOperationRules): void;
-```
 
-## dist/http/define.d.ts
-
-```text
-import type { StandardSchemaV1 } from '@standard-schema/spec';
 export type GetOperation<TParams extends StandardSchemaV1 | undefined = undefined, TResponse extends StandardSchemaV1 = StandardSchemaV1> = {
     readonly method: 'GET';
     readonly path: string;
@@ -90,13 +67,16 @@ export type GetOperation<TParams extends StandardSchemaV1 | undefined = undefine
 } : {
     readonly params?: never;
 });
+
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
 export interface HttpInput {
     readonly path?: StandardSchemaV1;
     readonly query?: StandardSchemaV1;
     readonly headers?: StandardSchemaV1;
     readonly body?: StandardSchemaV1;
 }
+
 export type HttpOperation = {
     readonly method: HttpMethod;
     readonly path: string;
@@ -113,23 +93,11 @@ export type HttpOperation = {
     readonly input: HttpInput;
     readonly params?: never;
 });
+
 export type HttpContract = Readonly<Record<string, HttpOperation>>;
+
 export declare function defineHttpContract<const TContract extends HttpContract>(contract: TContract): TContract;
-```
 
-## dist/http/index.d.ts
-
-```text
-export { defineHttpContract } from './define.js';
-export type { GetOperation, HttpContract, HttpInput, HttpMethod, HttpOperation } from './define.js';
-export type { PortableHttpContract, PortableHttpOperation, PortableHttpParameter, PortableHttpResponse, } from './model.js';
-```
-
-## dist/http/model.d.ts
-
-```text
-import type { PortableContract } from '../portable/index.js';
-import type { PortableSchema } from '../json-schema/index.js';
 export interface PortableHttpParameter {
     readonly name: string;
     readonly in: 'path' | 'query' | 'header';
@@ -138,10 +106,12 @@ export interface PortableHttpParameter {
     readonly style?: 'form';
     readonly explode?: true;
 }
+
 export interface PortableHttpResponse {
     readonly status: number;
     readonly schema?: string;
 }
+
 export interface PortableHttpOperation {
     readonly id: string;
     readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -155,58 +125,29 @@ export interface PortableHttpOperation {
     readonly source: string;
     readonly pointer: string;
 }
+
 export interface PortableHttpContract extends PortableContract<'http'> {
     readonly version: 1;
     readonly schemas: readonly PortableSchema[];
     readonly operations: readonly PortableHttpOperation[];
 }
-```
 
-## dist/index.d.ts
-
-```text
-export { defineHttpContract } from './http/index.js';
-export type { GetOperation, HttpContract, HttpInput, HttpMethod, HttpOperation } from './http/index.js';
-export type { PortableHttpContract, PortableHttpOperation, PortableHttpParameter, PortableHttpResponse, } from './http/index.js';
-export type { JsonValue, PortableSchema } from './json-schema/index.js';
-export type { PortableContract, PortableSource } from './portable/index.js';
-export { assembleHttpContract, ContractAssemblyError, validateHttpOperations } from './assembly/index.js';
-export type { DiscoveredSchema, DiscoveredParameter, DiscoveredOperation, HttpOperationRules, } from './assembly/index.js';
-```
-
-## dist/json-schema/index.d.ts
-
-```text
-export type { JsonValue, PortableSchema } from './model.js';
-```
-
-## dist/json-schema/model.d.ts
-
-```text
 export type JsonValue = null | boolean | number | string | readonly JsonValue[] | {
     readonly [key: string]: JsonValue;
 };
+
 export interface PortableSchema {
     readonly id: string;
     readonly source: string;
     readonly pointer: string;
     readonly schema: JsonValue;
 }
-```
 
-## dist/portable/index.d.ts
-
-```text
-export type { PortableContract, PortableSource } from './model.js';
-```
-
-## dist/portable/model.d.ts
-
-```text
 export interface PortableSource {
     readonly id: string;
     readonly sha256: string;
 }
+
 export interface PortableContract<TProtocol extends string = string> {
     readonly version: number;
     readonly protocol: TProtocol;

@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
-import ts from 'typescript';
+import { dirname, resolve } from 'node:path';
+import { rollup } from './rollup';
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -24,35 +24,14 @@ export interface ApiReport {
   content: string;
 }
 
-function declarationFiles(packageRoot: string, entry: string): Map<string, string> {
-  const files = new Map<string, string>();
-  function visit(file: string): void {
-    const name = relative(packageRoot, file).split(sep).join('/');
-    if (name.startsWith('../') || isAbsolute(name) || !name.endsWith('.d.ts'))
-      throw new Error(`Declaration outside package or not a .d.ts: ${file}`);
-    if (files.has(name)) return;
-    const text = readFileSync(file, 'utf8').replaceAll('\r\n', '\n');
-    files.set(name, text);
-    const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
-    function inspect(node: ts.Node): void {
-      let specifier: ts.Node | undefined;
-      if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node))
-        specifier = node.moduleSpecifier;
-      if (ts.isImportTypeNode(node) && ts.isLiteralTypeNode(node.argument))
-        specifier = node.argument.literal;
-      if (specifier && ts.isStringLiteral(specifier) && specifier.text.startsWith('.')) {
-        const target = resolve(dirname(file), specifier.text);
-        const declaration = target.endsWith('.js')
-          ? `${target.slice(0, -3)}.d.ts`
-          : `${target}.d.ts`;
-        visit(declaration);
-      }
-      ts.forEachChild(node, inspect);
-    }
-    inspect(source);
-  }
-  visit(resolve(packageRoot, entry));
-  return files;
+function block(title: string, items: readonly string[]): string[] {
+  if (items.length === 0) return [];
+  const body = items.join('\n\n');
+  // Markdown needs a fence longer than any run of backticks inside it (TSDoc examples have some).
+  const fence = '`'.repeat(
+    Math.max(3, ...[...body.matchAll(/`+/g)].map(([run]) => run.length + 1)),
+  );
+  return [`## ${title}\n\n${fence}text\n${body}\n${fence}\n`];
 }
 
 function entryReport(
@@ -67,17 +46,11 @@ function entryReport(
     typeof conditions.types !== 'string'
   )
     throw new Error(`Unsupported public entry ${name}:${entry}`);
-  const files = declarationFiles(packageRoot, conditions.types);
-  const sections = [...files.entries()]
-    .toSorted(([a], [b]) => a.localeCompare(b))
-    .map(([file, text]) => {
-      const body = text.trimEnd();
-      // Markdown needs a fence longer than any run of backticks inside it (TSDoc examples have some).
-      const fence = '`'.repeat(
-        Math.max(3, ...[...body.matchAll(/`+/g)].map(([run]) => run.length + 1)),
-      );
-      return `## ${file}\n\n${fence}text\n${body}\n${fence}\n`;
-    });
+  const { exported, referenced } = rollup(packageRoot, resolve(packageRoot, conditions.types));
+  const sections = [
+    ...block('Exports', exported),
+    ...block('Referenced, not exported', referenced),
+  ];
   const filename = entry === '.' ? 'index' : entry.slice(2).replaceAll('/', '--');
   return {
     baseline: `${workspacePath}/etc/${filename}.api.md`,

@@ -1,6 +1,6 @@
 # Provisional specification: project configuration and testing DX
 
-**Status: discussion draft, not approved for implementation.** This document records proposed developer experience, alternatives, constraints and open decisions. It does not replace the canonical [Luqu specification](../specification/LUQU-SPECIFICATION.md), accepted ADRs, architecture policies or the existing public API. All proposed package names, functions, commands and examples below are illustrative unless identified as existing. Do not treat this document as approval to implement future resources or change an API baseline.
+**Status: discussion draft, not approved for implementation.** This document records proposed developer experience, alternatives, constraints and open decisions. It does not replace the [behavior specifications](../../openspec/specs/), [product and engineering baseline](../specification/LUQU-SPECIFICATION.md), accepted ADRs, architecture policies or the existing public API. All proposed package names, functions, commands and examples below are illustrative unless identified as existing. Do not treat this document as approval to implement future resources or change an API baseline.
 
 ## 1. Goals and non-goals
 
@@ -106,7 +106,7 @@ A request-first interface such as `api.request('GET', '/users/:id', { path: { id
 
 ## 4. Project composition
 
-The canonical specification already proposes `luqu.config.ts` as a declarative composition root. The following illustrates a future managed project; none of these additional resource factories is claimed to exist:
+The product and engineering baseline proposes `luqu.config.ts` as a declarative composition root. The following illustrates a future managed project; none of these additional resource factories is claimed to exist:
 
 ```typescript
 import { defineProject } from 'luqu';

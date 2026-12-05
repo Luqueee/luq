@@ -1,0 +1,24 @@
+schema: luqu
+
+context: |
+  Luqu uses Bun workspaces, TypeScript and Effect; follow AGENTS.md and the
+  applicable package instructions. Read the relevant canonical specs under
+  openspec/specs, the applicable requirements in docs/specification/
+  LUQU-SPECIFICATION.md, accepted ADRs under docs/decisions, and approved
+  policies before changing behavior. Requirements omitted from a capability
+  spec retain their original scope, phase and approval status. Resolve apparent
+  conflicts rather than silently weakening an approved requirement. Distinguish
+  implemented behavior from proposed or future behavior.
+  A change proposal does not approve new package or module boundaries, public
+  APIs, policy exceptions, or publication; obtain maintainer approval where
+  required. Do not execute arbitrary project configuration without treating it
+  as trusted executable code.
+rules:
+  specs:
+    - Describe observable behavior with normative requirements and testable scenarios; preserve existing requirements not intentionally changed.
+    - State whether each requirement describes implemented behavior or an explicitly proposed future change; do not present proposals as current behavior.
+    - Reference applicable ADRs and approved policies without replacing or silently changing them.
+  plan:
+    - Group work into cohesive vertical slices when useful, each with its applicable tests and documentation; avoid artificial phases.
+    - Include focused checks and bun run verify:fast, plus applicable checks from the project's verification policy; report actual results and untested paths.
+    - Do not commit, publish, relax enforcement or approve new APIs, boundaries or policy exceptions as part of this workflow without authorization.

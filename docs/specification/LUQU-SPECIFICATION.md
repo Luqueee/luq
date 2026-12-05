@@ -2,7 +2,7 @@
 
 **Version:** 0.1.0-draft.1 (document version, not a package release)  
 **Date:** 2026-12-03  
-**Status:** Implementation baseline proposed for maintainer approval  
+**Status:** Engineering and product direction; implementation baseline proposed for maintainer approval
 **Audience:** Maintainers, contributors, coding agents and adapter authors  
 **Canonical language:** English
 
@@ -11,6 +11,30 @@
 ## 0. How to use this specification
 
 This document consolidates the product vision, developer experience, architectural design, type system, module and export policy, naming conventions, repository enforcement, testing and release process discussed for Luqu. It supersedes the earlier vision, design-direction and engineering-architecture discussion drafts where they conflict. It does not claim to reconstruct the lost temporary conversation.
+
+The canonical description of **current implemented behavior** is the capability specifications under [`openspec/specs/`](../../openspec/specs/). This document retains all engineering requirements, product vision, proposed design and roadmap, including all section anchors. An omitted requirement is not waived: its original status and phase still apply. Examples and phase requirements are not evidence that a capability exists. When a capability spec and an applicable requirement or accepted ADR appear to conflict, stop and resolve the discrepancy against the approved decision, implementation and tests; do not silently weaken either. An OpenSpec capability does not approve an architecture, public API or policy exception.
+
+Section inventory: §§1–5 cover vision, positioning, adoption, experience and ownership; §§6–11 cover contracts, runtime, testing, extensibility, types and security; §§12–19 cover repository architecture and engineering policy; §§20–22 cover testing, distribution and contributor practice; §§23–24 cover the roadmap, gates and open decisions. These sections remain intact to preserve requirements and references. For shipped capability details start with `openspec/specs/`; absence there does not establish that a feature is implemented or forbidden.
+
+The capability inventory covers HTTP clients, contract compilation, source discovery, local projects, environment lifecycle, container and Compose infrastructure, and database introspection. These specifications document evidenced behavior, not an exhaustive equivalence mapping of every sentence in this document or every implementation detail. Broader adaptive verification, replay, semantic identity, distributed evidence, additional protocols, and other roadmap claims have not been established as current behavior merely by this migration. Engineering, security, testing, release and future-facing requirements remain normative here and in the applicable policies and ADRs with their original phase and approval status. An omitted detail requires evidence before adding a current-behavior requirement.
+
+### Requirement ownership
+
+The following index keeps the original requirements and their section anchors discoverable; it does not change their status or claim that future behavior is implemented. Read the referenced baseline sections as well as the capability spec when changing an area.
+
+| Baseline sections | Scope and destination                                                                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| §§1–3, 5          | Product principles, adoption, ownership and positioning remain in this document; implemented capability behavior is in `openspec/specs/`.                                                |
+| §§4.1–4.9         | Developer experience and illustrative examples remain here; HTTP, project, lifecycle, container and database behavior is in the corresponding capability specs.                          |
+| §§6.1–6.4         | Contract authority, IR, generation and drift requirements remain here; implemented import, source discovery and generation behavior is in `contract-compilation` and `source-discovery`. |
+| §§7.1–7.4         | Resource graphs, ownership, scopes and isolation requirements remain here; implemented behavior is in `environment-lifecycle`, `local-projects` and `container-infrastructure`.          |
+| §§8.1–8.4         | Test model, behavioral contracts, evidence, replay and adaptive selection remain here with their phase status; runner behavior is in `environment-lifecycle`.                            |
+| §9                | Extensibility and adapter requirements remain here and in accepted ADRs; implemented source adapters and engines are in their capability specs.                                          |
+| §§10.1–10.5       | Type ownership, inference, semantic identities and dataflow requirements remain here; supported HTTP validation and representations are in `http-client`.                                |
+| §11               | Security and operational requirements remain here and in approved policy; supported HTTP, discovery and resource boundaries are recorded in their capability specs.                      |
+| §§12–19           | Architecture, modules, naming, imports, structural limits, Effect, TypeScript and enforcement remain here and in `tooling/policies/`.                                                    |
+| §§20–22           | Test strategy, performance, CI, distribution and contributor requirements remain here and in approved policy; OpenSpec does not replace these checks.                                    |
+| §§23–24           | Phase gates, roadmap, baseline decisions and open validations remain here and in applicable ADRs, not as claims of shipped behavior.                                                     |
 
 **MUST**, **MUST NOT**, **SHOULD** and **MAY** describe requirements, prohibitions, recommended defaults and permitted options respectively. Mandatory requirements apply to the relevant implemented phase, not to features that do not yet exist. Illustrative TypeScript APIs describe desired behavior; they are not existing or frozen signatures. Package names and import paths are design targets, subject to availability and distribution validation.
 
@@ -1104,7 +1128,7 @@ Release workflow must verify maintainer-approved changesets, build and test the 
 
 ## 22. Documentation and contributor contract
 
-Keep this specification as the canonical baseline under `docs/specification/LUQU-SPECIFICATION.md`. Focused engineering guides may be extracted later (structure, naming, type system, Effect patterns, imports/exports, testing, CI/CD, publishing) but must not contradict it. Update the source policy and spec together when approved. ADRs in `docs/decisions/` record context, decision, alternatives, consequences and status; accepted ADRs that supersede requirements must explicitly identify them and update the canonical spec. No accidental second source of truth.
+Maintain `openspec/specs/` as the canonical source for implemented capability behavior, grounded in code and tests and updated when behavior changes. Keep this document as the normative engineering and contributor guide and the preserved product vision, proposed design, requirements and roadmap; its section anchors remain valid. Requirements not repeated in a capability spec retain their original scope, phase and approval status. Future or illustrative behavior is not a claim of implementation. Focused engineering guides may be extracted later (structure, naming, type system, Effect patterns, imports/exports, testing, CI/CD, publishing) but must not contradict approved policy. Update the source policy and relevant specs together when approved. ADRs in `docs/decisions/` record context, decision, alternatives, consequences and status; accepted ADRs that supersede requirements must explicitly identify them and update the relevant canonical documents. No accidental second source of truth.
 
 A short root `AGENTS.md` points to the relevant sections and repository commands. Optional local agent files supplement global rules without relaxing them. Contributor workflow:
 

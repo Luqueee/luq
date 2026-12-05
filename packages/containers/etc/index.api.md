@@ -2,49 +2,9 @@
 
 <!-- Changes require maintainer review. -->
 
-## dist/engines/docker/api/client.d.ts
+## Exports
 
-```text
-import type { ContainerSpec } from '@luqu/runtime';
-export interface DockerClient {
-    imageExists(image: string): Promise<boolean>;
-    pull(image: string, signal: AbortSignal): Promise<void>;
-    create(spec: ContainerSpec, name: string): Promise<string>;
-    start(id: string): Promise<void>;
-    ports(id: string, ports: readonly number[]): Promise<Readonly<Record<number, number>>>;
-    exec(id: string, command: readonly string[], signal: AbortSignal): Promise<{
-        readonly exitCode: number;
-        readonly stdout: string;
-    }>;
-    logs(id: string): Promise<string>;
-    remove(id: string): Promise<void>;
-    listByLabel(label: {
-        readonly key: string;
-        readonly value: string;
-    }): Promise<readonly string[]>;
-}
-```
-
-## dist/engines/docker/api/index.d.ts
-
-```text
-export { createApiRuntime } from './loader.js';
-export { createRuntime } from './runtime.js';
-export type { DockerClient } from './client.js';
-export type { ContainerConnection } from './model.js';
-```
-
-## dist/engines/docker/api/loader.d.ts
-
-```text
-import type { ContainerConnection } from './model.js';
-/** Loads the optional Docker client only when the runtime is used. */
-export declare function createApiRuntime(connection?: ContainerConnection): import("@luqu/runtime").ContainerRuntime;
-```
-
-## dist/engines/docker/api/model.d.ts
-
-```text
+````text
 /** Daemon connection for the `api` transport. Without options the adapter honors DOCKER_HOST and the default socket. */
 export interface ContainerConnection {
     /** Unix socket or named pipe of the daemon; use instead of `host`. */
@@ -56,22 +16,7 @@ export interface ContainerConnection {
     /** Scheme for a remote daemon. */
     readonly protocol?: 'http' | 'https';
 }
-```
 
-## dist/engines/docker/api/runtime.d.ts
-
-```text
-import type { ContainerRuntime } from '@luqu/runtime';
-import type { DockerClient } from './client.js';
-/** Injects a client for the runtime without connecting eagerly. */
-export declare function createRuntime(load: () => Promise<DockerClient>): ContainerRuntime;
-```
-
-## dist/engines/docker/docker.d.ts
-
-````text
-import type { ContainerPlugin } from '@luqu/runtime';
-import type { DockerOptions } from './model.js';
 /**
  * The container platform capability backed by Docker.
  *
@@ -90,54 +35,10 @@ import type { DockerOptions } from './model.js';
  * ```
  */
 export declare function docker(options?: DockerOptions): ContainerPlugin;
-````
 
-## dist/engines/docker/index.d.ts
-
-```text
-export { docker } from './docker.js';
-export type { ContainerConnection, DockerOptions } from './model.js';
-```
-
-## dist/engines/docker/model.d.ts
-
-```text
-import type { ContainerConnection } from './api/index.js';
-export type { ContainerConnection };
-/** Default: runs the `docker` binary, no dependencies. */
-interface CliOptions {
-    readonly via?: 'cli';
-    /** Path or name of the executable; default `docker`. */
-    readonly binary?: string;
-}
-/** Docker Engine API through a socket; needs the optional `dockerode` peer. */
-interface ApiOptions {
-    readonly via: 'api';
-    /** Where the daemon is; default is `DOCKER_HOST` or the default socket. */
-    readonly connection?: ContainerConnection;
-}
 /** `via` chooses how Luqu talks to Docker; the platform is always Docker. */
 export type DockerOptions = CliOptions | ApiOptions;
-```
 
-## dist/engines/index.d.ts
-
-```text
-export { docker } from './docker/index.js';
-export type { ContainerConnection, DockerOptions } from './docker/index.js';
-export { testcontainers } from './testcontainers/index.js';
-```
-
-## dist/engines/testcontainers/index.d.ts
-
-```text
-export { testcontainers } from './testcontainers.js';
-```
-
-## dist/engines/testcontainers/testcontainers.d.ts
-
-````text
-import type { ContainerPlugin } from '@luqu/runtime';
 /**
  * The container platform capability backed by the Testcontainers library.
  *
@@ -157,25 +58,13 @@ import type { ContainerPlugin } from '@luqu/runtime';
  * ```
  */
 export declare function testcontainers(): ContainerPlugin;
-````
 
-## dist/index.d.ts
-
-```text
-export { docker, testcontainers } from './engines/index.js';
-export type { ContainerConnection, DockerOptions } from './engines/index.js';
-export { checkResourceSpec, defineContainerResource, postgres, redis } from './resources/index.js';
-export type { ContainerBuild, ContainerOverrides, ContainerResourceFactory, ContainerResourceSpec, PostgresOptions, RedisOptions, } from './resources/index.js';
-```
-
-## dist/resources/caches/redis.d.ts
-
-````text
 /** Options specific to Redis. */
 export interface RedisOptions {
     /** Requires this password (`--requirepass`); by default the server is open on 127.0.0.1 for one session. */
     readonly password?: string;
 }
+
 /**
  * A Redis server in a container, ready when it answers `PING`.
  *
@@ -191,12 +80,7 @@ export interface RedisOptions {
  * ```
  */
 export declare const redis: import("../index.js").ContainerResourceFactory<RedisOptions, "url">;
-````
 
-## dist/resources/conformance.d.ts
-
-````text
-import type { ContainerResourceSpec } from './define.js';
 /**
  * The rules every container resource must follow, as a list of violations (empty when it conforms).
  *
@@ -213,11 +97,7 @@ import type { ContainerResourceSpec } from './define.js';
  * ```
  */
 export declare function checkResourceSpec<Options, const Extra extends string>(spec: ContainerResourceSpec<Options, Extra>): readonly string[];
-````
 
-## dist/resources/databases/postgres.d.ts
-
-````text
 /** Options specific to PostgreSQL. */
 export interface PostgresOptions {
     /** Defaults to `app`. */
@@ -229,6 +109,7 @@ export interface PostgresOptions {
     /** Command applying migrations on the host with the connection URL in `DATABASE_URL`. */
     readonly migrate?: readonly string[];
 }
+
 /**
  * A PostgreSQL server in a container, ready when it accepts TCP connections.
  *
@@ -246,12 +127,7 @@ export interface PostgresOptions {
  * ```
  */
 export declare const postgres: import("../index.js").ContainerResourceFactory<PostgresOptions, "url">;
-````
 
-## dist/resources/define.d.ts
-
-````text
-import type { Address, ContainerOptions, ContainerOutputs, DatabaseClient, DatabaseSchema, Ref, Ready, Resource } from '@luqu/runtime';
 /**
  * Options every container resource accepts next to its own; what the user passes wins over the
  * defaults of the technology.
@@ -279,6 +155,7 @@ export interface ContainerOverrides {
         readonly timeoutMs?: number;
     };
 }
+
 /** What a technology contributes to its container: environment, command, readiness and outputs. */
 export interface ContainerBuild<Extra extends string> {
     readonly env?: Readonly<Record<string, string>>;
@@ -290,6 +167,7 @@ export interface ContainerBuild<Extra extends string> {
     /** One function per extra output, from the published address. */
     readonly expose: Readonly<Record<Extra, (address: Address) => string>>;
 }
+
 /**
  * The contract of a containerized technology: its defaults and a pure function from its own options.
  *
@@ -318,20 +196,12 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
      */
     client?<S extends DatabaseSchema>(outputs: Readonly<Record<string, string>>, schema: S): Promise<DatabaseClient<S>>;
 }
+
 /** The function `defineContainerResource` returns: call it to describe the resource. */
 export type ContainerResourceFactory<Options, Extra extends string> = ((options?: Options & ContainerOverrides) => Resource<ContainerOutputs<Extra>>) & {
     readonly spec: ContainerResourceSpec<Options, Extra>;
 };
-/**
- * Applies the user's overrides over what the technology built: the single merge rule of every
- * container resource. Used by the factory and by `checkResourceSpec`.
- *
- * @param spec - The technology.
- * @param over - What the user passed.
- * @param own - What `spec.build` returned for the same options.
- * @returns The options of the container to describe.
- */
-export declare function compose<Options, const Extra extends string>(spec: ContainerResourceSpec<Options, Extra>, over: ContainerOverrides, own: ContainerBuild<Extra>): ContainerOptions<Extra>;
+
 /**
  * Turns the spec of a technology into a resource factory that also accepts {@link ContainerOverrides}.
  *
@@ -360,14 +230,20 @@ export declare function compose<Options, const Extra extends string>(spec: Conta
 export declare function defineContainerResource<Options, const Extra extends string>(spec: ContainerResourceSpec<Options, Extra>): ContainerResourceFactory<Options, Extra>;
 ````
 
-## dist/resources/index.d.ts
+## Referenced, not exported
 
 ```text
-export { defineContainerResource } from './define.js';
-export type { ContainerBuild, ContainerOverrides, ContainerResourceFactory, ContainerResourceSpec, } from './define.js';
-export { checkResourceSpec } from './conformance.js';
-export { redis } from './caches/redis.js';
-export type { RedisOptions } from './caches/redis.js';
-export { postgres } from './databases/postgres.js';
-export type { PostgresOptions } from './databases/postgres.js';
+/** Default: runs the `docker` binary, no dependencies. */
+interface CliOptions {
+    readonly via?: 'cli';
+    /** Path or name of the executable; default `docker`. */
+    readonly binary?: string;
+}
+
+/** Docker Engine API through a socket; needs the optional `dockerode` peer. */
+interface ApiOptions {
+    readonly via: 'api';
+    /** Where the daemon is; default is `DOCKER_HOST` or the default socket. */
+    readonly connection?: ContainerConnection;
+}
 ```

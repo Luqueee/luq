@@ -2,7 +2,7 @@
 
 <!-- Changes require maintainer review. -->
 
-## dist/cli/commands.d.ts
+## Exports
 
 ```text
 /** Options shared by every command: the same defaults as running `luqu` in a shell. */
@@ -15,45 +15,25 @@ export interface CommandOptions {
     readonly runner?: 'vitest' | 'node:test';
     readonly signal?: AbortSignal;
 }
+
 export interface GeneratedProject {
     readonly project: string;
     /** Project-relative paths written or confirmed up to date. */
     readonly files: readonly string[];
 }
+
 export interface CheckedProject {
     readonly project: string;
     /** Project-relative paths that are missing or differ from a fresh generation. */
     readonly stale: readonly string[];
 }
+
 /** Discovers source-backed bindings and writes their generated contracts. */
 export declare function generateProjects(options?: CommandOptions): Promise<readonly GeneratedProject[]>;
+
 /** Compares generated files with a fresh generation without writing anything (`luqu generate --check`). */
 export declare function checkProjects(options?: CommandOptions): Promise<readonly CheckedProject[]>;
+
 /** Acquires the project's resources and runs its tests. */
 export declare function testProjects(options?: CommandOptions): Promise<void>;
-/**
- * Reads the schema of a database binding of a `luqu` project and writes `.luqu/<name>/schema.ts`
- * (`luqu introspect <name>`); with `check` it only compares.
- */
-export declare function introspectProject(options: CommandOptions & {
-    readonly name: string;
-    readonly check: boolean;
-}): Promise<void>;
-/**
- * Reads Compose files without starting anything and writes the typed outline of their services to
- * `.luqu/<name>/infra.ts` (`luqu compose <name> <file>...`); with `check` it only compares.
- */
-export declare function composeInfra(options: {
-    readonly cwd?: string;
-    readonly name: string;
-    readonly files: readonly string[];
-    readonly check: boolean;
-}): Promise<void>;
-```
-
-## dist/cli/index.d.ts
-
-```text
-export { checkProjects, generateProjects, testProjects } from './commands.js';
-export type { CheckedProject, CommandOptions, GeneratedProject } from './commands.js';
 ```

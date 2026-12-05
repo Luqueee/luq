@@ -2,110 +2,56 @@
 
 <!-- Changes require maintainer review. -->
 
-## dist/client-manifest/bind.d.ts
-
-```text
-import type { ManifestService } from './schema.js';
-interface ClientInput {
-    readonly path?: unknown;
-    readonly query?: unknown;
-    readonly body?: unknown;
-    readonly headers?: unknown;
-}
-type ManifestClient = Record<string, (input?: ClientInput, signal?: AbortSignal) => Promise<unknown>>;
-export declare function bindService(baseUrl: string, service: ManifestService): Promise<ManifestClient>;
-export {};
-```
-
-## dist/client-manifest/index.d.ts
-
-```text
-export { bindService } from './bind.js';
-export { generated, isGenerated } from './schema.js';
-export type { Generated, ManifestService } from './schema.js';
-```
-
-## dist/client-manifest/schema.d.ts
+## Exports
 
 ````text
-import { Schema } from 'effect';
-declare const body: Schema.Struct<{
-    readonly required: Schema.Boolean;
-    readonly schema: Schema.String;
-}>;
-declare const header: Schema.Struct<{
-    readonly name: Schema.String;
-    readonly required: Schema.Boolean;
-    readonly schema: Schema.String;
-}>;
-declare const operation: Schema.Struct<{
-    readonly id: Schema.String;
-    readonly method: Schema.Literals<readonly ["GET", "POST", "PUT", "PATCH", "DELETE"]>;
-    readonly path: Schema.String;
-    readonly params: Schema.optionalKey<Schema.$Array<Schema.Struct<{
-        readonly name: Schema.String;
-        readonly schema: Schema.String;
-    }>>>;
-    readonly query: Schema.optionalKey<Schema.$Array<Schema.Struct<{
-        readonly name: Schema.String;
-        readonly required: Schema.Boolean;
-        readonly schema: Schema.String;
-    }>>>;
-    readonly headers: Schema.optionalKey<Schema.$Array<Schema.Struct<{
-        readonly name: Schema.String;
-        readonly required: Schema.Boolean;
-        readonly schema: Schema.String;
-    }>>>;
-    readonly body: Schema.optionalKey<Schema.Struct<{
-        readonly required: Schema.Boolean;
-        readonly schema: Schema.String;
-    }>>;
-    readonly responses: Schema.$Array<Schema.Struct<{
-        readonly status: Schema.Number;
-        readonly schema: Schema.optionalKey<Schema.String>;
-    }>>;
-}>;
-declare const service: Schema.Struct<{
-    readonly definitions: Schema.$Record<Schema.String, Schema.Codec<Schema.Json, Schema.Json, never, never>>;
-    readonly operations: Schema.$Array<Schema.Struct<{
-        readonly id: Schema.String;
-        readonly method: Schema.Literals<readonly ["GET", "POST", "PUT", "PATCH", "DELETE"]>;
-        readonly path: Schema.String;
-        readonly params: Schema.optionalKey<Schema.$Array<Schema.Struct<{
-            readonly name: Schema.String;
-            readonly schema: Schema.String;
-        }>>>;
-        readonly query: Schema.optionalKey<Schema.$Array<Schema.Struct<{
-            readonly name: Schema.String;
-            readonly required: Schema.Boolean;
-            readonly schema: Schema.String;
-        }>>>;
-        readonly headers: Schema.optionalKey<Schema.$Array<Schema.Struct<{
-            readonly name: Schema.String;
-            readonly required: Schema.Boolean;
-            readonly schema: Schema.String;
-        }>>>;
-        readonly body: Schema.optionalKey<Schema.Struct<{
-            readonly required: Schema.Boolean;
-            readonly schema: Schema.String;
-        }>>;
-        readonly responses: Schema.$Array<Schema.Struct<{
-            readonly status: Schema.Number;
-            readonly schema: Schema.optionalKey<Schema.String>;
-        }>>;
-    }>>;
-}>;
-export type HeaderSpec = typeof header.Type;
-export type BodySpec = typeof body.Type;
-export type ManifestOperation = typeof operation.Type;
-export type ManifestService = typeof service.Type;
-declare const generatedBrand: unique symbol;
+export type { ColumnSchema } from '@luqu/runtime';
+
+export type { ColumnType } from '@luqu/runtime';
+
+export { container } from '@luqu/runtime';
+
+export type { DatabaseClient } from '@luqu/runtime';
+
+export type { DatabaseSchema } from '@luqu/runtime';
+
+export { defineHttpContract } from '@luqu/contracts';
+
+export { external } from '@luqu/runtime';
+
+export type { GetOperation } from '@luqu/contracts';
+
+export { handle } from '@luqu/runtime';
+
+export type { HttpContract } from '@luqu/contracts';
+
+export type { Importer } from '@luqu/runtime';
+
+export type { Key } from '@luqu/runtime';
+
+export { LuquError } from '@luqu/runtime';
+
+export type { Plugin } from '@luqu/runtime';
+
+export { ref } from '@luqu/runtime';
+
+export type { Row } from '@luqu/runtime';
+
+export type { SchemaSource } from '@luqu/runtime';
+
+export { service } from '@luqu/runtime';
+
+export type { TableSchema } from '@luqu/runtime';
+
+export type { Where } from '@luqu/runtime';
+
 /** A validated service manifest carrying the generated client type. */
 export interface Generated<Client> {
     readonly [generatedBrand]: true;
     readonly service: ManifestService;
     readonly client?: Client;
 }
+
 /**
  * Validates a generated service manifest for `Luqu.bind`.
  * @typeParam Client - The generated client interface.
@@ -118,38 +64,14 @@ export interface Generated<Client> {
  * ```
  */
 export declare function generated<Client>(value: ManifestService): Generated<Client>;
-export declare function isGenerated(value: unknown): value is Generated<unknown>;
-export {};
-````
 
-## dist/config/index.d.ts
-
-```text
-export type { LuquSources, ServiceSource } from './model.js';
-```
-
-## dist/config/model.d.ts
-
-```text
-import type { FiberSourceConfig, GinSourceConfig } from '@luqu/discovery-go';
-import type { ExpressSourceConfig, FastifySourceConfig } from '@luqu/discovery-ts';
 export interface LuquSources {
     readonly express: ExpressSourceConfig;
     readonly fastify: FastifySourceConfig;
     readonly fiber: FiberSourceConfig;
     readonly gin: GinSourceConfig;
 }
-export type ServiceSource = {
-    readonly [K in keyof LuquSources]: {
-        readonly kind: K;
-    } & LuquSources[K];
-}[keyof LuquSources];
-```
 
-## dist/environment/bindings.d.ts
-
-````text
-import type { Handle, Resource } from '@luqu/runtime';
 /**
  * How long a binding lives.
  *
@@ -160,11 +82,13 @@ import type { Handle, Resource } from '@luqu/runtime';
  * A binding may only use bindings that live at least as long as it does.
  */
 export type ScopeKind = 'session' | 'suite' | 'test';
+
 /** Type-level record of a bound resource: its outputs. Appears in the type of a {@link Luqu}. */
 export interface ResourceBinding<Outputs extends Record<string, string>> {
     readonly kind: 'resource';
     readonly outputs: Outputs;
 }
+
 /**
  * A bound resource that also hands the test a typed client; see `Luqu.bind` with a `contract`.
  *
@@ -173,20 +97,20 @@ export interface ResourceBinding<Outputs extends Record<string, string>> {
 export interface ClientBinding<Outputs extends Record<string, string>, Client> extends ResourceBinding<Outputs> {
     readonly client: Client;
 }
+
 /** Type-level record of a bound value: its type and scope. Appears in the type of a {@link Luqu}. */
 export interface ValueBinding<Value, Kind extends ScopeKind> {
     readonly kind: 'value';
     readonly value: Value;
     readonly scope: Kind;
 }
+
 /** The bindings a {@link Luqu} knows, by name. */
 export type Bindings = Readonly<Record<string, ResourceBinding<Record<string, string>> | ValueBinding<unknown, ScopeKind>>>;
+
 /** The names bound in `B`. */
 export type Names<B extends Bindings> = keyof B & string;
-/** Scopes whose values a binding of scope `S` may use: its own and the longer-lived ones. */
-type Visible<S extends ScopeKind> = S extends 'session' ? 'session' : S extends 'suite' ? 'session' | 'suite' : ScopeKind;
-/** The outputs a resource exposes. */
-export type OutputsOf<R> = R extends Resource<infer O> ? O : never;
+
 /**
  * Typed stand-ins for the resources bound so far.
  *
@@ -196,16 +120,19 @@ export type OutputsOf<R> = R extends Resource<infer O> ? O : never;
 export type Handles<B extends Bindings> = {
     readonly [K in keyof B as B[K] extends ResourceBinding<Record<string, string>> ? K : never]: B[K] extends ResourceBinding<infer O> ? Handle<O> : never;
 };
+
 /** What a binding yields to the test: the outputs of a resource, or the value its factory built. */
 export type ValueOf<Binding> = Binding extends ResourceBinding<infer O> ? Readonly<O> & (Binding extends {
     readonly client: infer C;
 } ? {
     readonly client: C;
 } : unknown) : Binding extends ValueBinding<infer V, ScopeKind> ? V : never;
+
 /** The values a factory of scope `S` may be given: resources, and values that live at least as long. */
 export type Values<B extends Bindings, S extends ScopeKind = 'test'> = {
     readonly [K in keyof B as B[K] extends ValueBinding<unknown, infer T> ? T extends Visible<S> ? K : never : K]: ValueOf<B[K]>;
 };
+
 /** Options of a value binding. */
 export interface ValueOptions<Kind extends ScopeKind, Needs extends readonly string[]> {
     /** When the factory runs and how long its value lives. */
@@ -216,8 +143,10 @@ export interface ValueOptions<Kind extends ScopeKind, Needs extends readonly str
      */
     readonly needs?: Needs;
 }
+
 /** The outputs of acquired resources by binding name; plain strings, so they can cross a process boundary. */
 export type SessionOutputs = Readonly<Record<string, Readonly<Record<string, string>>>>;
+
 /** Options for opening a run. */
 export interface StartOptions {
     /** Cancels the start, or a running session, and releases everything that was acquired. */
@@ -229,6 +158,7 @@ export interface StartOptions {
      */
     readonly outputs?: SessionOutputs;
 }
+
 /** Resources acquired by a process on behalf of others; see `Luqu.host`. */
 export interface Host extends AsyncDisposable {
     /** What to hand to the processes that run the tests, as `StartOptions.outputs`. */
@@ -236,19 +166,12 @@ export interface Host extends AsyncDisposable {
     /** Releases the resources, in reverse order. Calling it again returns the same result. */
     close(): Promise<void>;
 }
+
 /** The values of the requested names `N`, typed per binding. */
 export type Selected<B extends Bindings, N extends string> = {
     readonly [K in N & keyof B]: ValueOf<B[K]>;
 };
-/** What `Luqu.with` accepts: a new definition for any name already bound. */
-export type Overrides<B extends Bindings> = {
-    readonly [K in Names<B>]?: B[K] extends ResourceBinding<Record<string, string>> ? Resource | ((handles: Handles<B>) => Resource) : (values: Values<B>) => unknown;
-};
-declare const none: unique symbol;
-/** The bindings of a project that has bound nothing yet. */
-export type NoBindings = {
-    readonly [none]: never;
-};
+
 /**
  * One open level of a run. Closing it releases what it opened, in reverse order.
  *
@@ -265,6 +188,7 @@ export interface Scope<B extends Bindings, N extends string> extends AsyncDispos
      */
     close(): Promise<void>;
 }
+
 /** The longest-lived scope, opened with `Luqu.session`: one per run. */
 export interface SessionScope<B extends Bindings, N extends string> extends Scope<B, N> {
     /**
@@ -289,6 +213,7 @@ export interface SessionScope<B extends Bindings, N extends string> extends Scop
      */
     test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
 }
+
 /** The scope of one test file, opened with `SessionScope.suite`. */
 export interface SuiteScope<B extends Bindings, N extends string> extends Scope<B, N> {
     /**
@@ -304,54 +229,7 @@ export interface SuiteScope<B extends Bindings, N extends string> extends Scope<
      */
     test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
 }
-export {};
-````
 
-## dist/environment/clients/client.d.ts
-
-```text
-import type { HttpContract } from '@luqu/contracts';
-import type { DatabaseSchema, Resource } from '@luqu/runtime';
-import type { Generated } from '../../client-manifest/index.js';
-/** What a binding can add next to the outputs of its resource. */
-export interface ClientOptions {
-    readonly contract?: HttpContract | Generated<unknown>;
-    readonly schema?: DatabaseSchema;
-}
-/** Builds the `client` the test receives for a resource, from its outputs and the resource itself. */
-export type ClientFactory = (outputs: Readonly<Record<string, string>>, resource: Resource) => Promise<unknown>;
-/** The client factory of a binding's options, if it asked for one. */
-export declare function clientOf(options: ClientOptions | undefined): ClientFactory | undefined;
-```
-
-## dist/environment/clients/index.d.ts
-
-```text
-export { clientOf } from './client.js';
-export type { ClientFactory, ClientOptions } from './client.js';
-export type { Generated } from '../../client-manifest/index.js';
-```
-
-## dist/environment/index.d.ts
-
-```text
-export { luqu } from './luqu.js';
-export type { Bindings, ClientBinding, Handles, Host, Names, ResourceBinding, Scope, SessionScope, SuiteScope, ScopeKind, SessionOutputs, Selected, StartOptions, ValueBinding, ValueOf, ValueOptions, Values, } from './bindings.js';
-export type { Luqu } from './model.js';
-export type { LuquRegister, LuquTest, LuquTestOptions, Runner, RunnerTest } from './runner.js';
-```
-
-## dist/environment/introspect/index.d.ts
-
-```text
-export { runIntrospection } from './run.js';
-export type { IntrospectOptions, IntrospectResult } from './run.js';
-```
-
-## dist/environment/introspect/run.d.ts
-
-```text
-import type { DatabaseSchema, SchemaSource } from '@luqu/runtime';
 /** Options of `Luqu.introspect`. */
 export interface IntrospectOptions {
     /** Directory that holds the generated files; the schema goes to `<dir>/<name>/schema.ts`. */
@@ -363,6 +241,7 @@ export interface IntrospectOptions {
     /** Cancels the run and releases the database. */
     readonly signal?: AbortSignal;
 }
+
 /** What `Luqu.introspect` reports. */
 export interface IntrospectResult {
     /** The generated file: written, or compared with when `check` was set. */
@@ -372,24 +251,7 @@ export interface IntrospectResult {
     /** The file is missing or differs from the schema; with `check` nothing was written. */
     readonly stale: boolean;
 }
-/**
- * Brings a running database to its current schema, reads it and writes or checks its `schema.ts`.
- *
- * @param source - The `schema` of the resource: its migration command and its reader.
- * @param outputs - The outputs of the acquired resource; `url` is handed to the migration.
- * @param target - The binding `name` and the options of the run.
- * @returns The file, the schema and whether it was stale.
- * @throws If the migration fails or the schema cannot be read or written.
- */
-export declare function runIntrospection(source: SchemaSource, outputs: Readonly<Record<string, string>>, target: {
-    readonly name: string;
-} & IntrospectOptions): Promise<IntrospectResult>;
-```
 
-## dist/environment/luqu.d.ts
-
-````text
-import type { Luqu } from './model.js';
 /**
  * The immutable root of a Luqu project. Start from it, add capabilities with `use`, resources with
  * `bind`, values with `value`, and run them with `start` or `scope`.
@@ -402,32 +264,7 @@ import type { Luqu } from './model.js';
  * ```
  */
 export declare const luqu: Luqu;
-````
 
-## dist/environment/model.d.ts
-
-````text
-import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
-import type { HttpClient } from '@luqu/http';
-import type { HttpContract } from '@luqu/contracts';
-import type { ServiceSource } from '../config/index.js';
-import type { Generated } from './clients/index.js';
-import type { Bindings, ClientBinding, Handles, NoBindings, OutputsOf, Overrides, ResourceBinding, ScopeKind, ValueBinding, ValueOptions, Values } from './bindings.js';
-import type { Running } from './runner.js';
-type SourceOptions = {
-    readonly source?: ServiceSource;
-    readonly openapi?: never;
-} | {
-    readonly source: ServiceSource;
-    readonly openapi?: string;
-};
-export type BindingOptions = SourceOptions & {
-    readonly timeoutMs?: number;
-};
-export type SourceBinding = {
-    readonly source: ServiceSource;
-    readonly openapi?: string;
-};
 /**
  * An immutable project description: capabilities, resources and values, composed by name.
  *
@@ -593,16 +430,10 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
     /** Returns the discovery sources declared on resource bindings. */
     sources(): Readonly<Record<string, SourceBinding>>;
 }
-export {};
-````
 
-## dist/environment/runner.d.ts
-
-````text
-import type { Bindings, Host, Names, Selected, SessionScope, SessionOutputs, StartOptions } from './bindings.js';
-import type { IntrospectOptions, IntrospectResult } from './introspect/index.js';
 /** Declares one test in a runner: its name, the runner's own options and its body. */
 export type RunnerTest<O extends object> = (name: string, options: O, fn: () => unknown) => unknown;
+
 /**
  * What Luqu needs from a test runner. Vitest, `node:test` and others implement it with a few lines;
  * Luqu never imports any of them.
@@ -623,28 +454,104 @@ export interface Runner<O extends object = object> {
     /** The outputs of the resources `luqu test` acquired; `undefined` outside `luqu test`. */
     outputs(): SessionOutputs | undefined;
 }
+
 /** Options of a test declared through {@link LuquTest}: the runner's own, plus the bindings it uses. */
 export type LuquTestOptions<N extends readonly string[], O extends object> = O & {
     /** The bindings the test receives, and what they need. Only these are opened. */
     readonly needs: N;
 };
+
 /** Declares one test; the callback receives the bindings listed in `needs`, typed. */
 export interface LuquRegister<B extends Bindings, O extends object> {
     <const N extends readonly Names<B>[]>(name: string, options: LuquTestOptions<N, O>, fn: (values: Selected<B, N[number]>) => unknown): void;
 }
+
 /** `test` of a project: declare tests that use its bindings. `skip` and `only` work as in the runner. */
 export interface LuquTest<B extends Bindings, O extends object> extends LuquRegister<B, O> {
     readonly skip: LuquRegister<B, O>;
     readonly only: LuquRegister<B, O>;
 }
-/** The part of a `Luqu` that connects it to a runner: opening the session scope. */
-interface Attachable<B extends Bindings> {
-    session(names: readonly Names<B>[], options: {
-        readonly outputs: SessionOutputs;
-    }): Promise<SessionScope<B, Names<B>>>;
-}
-/** Connects a project to a runner; see `Luqu.test`. */
-export declare function createTest<B extends Bindings, O extends object>(lq: Attachable<B>, runner: Runner<O>): LuquTest<B, O>;
+````
+
+## Referenced, not exported
+
+````text
+declare const service: Schema.Struct<{
+    readonly definitions: Schema.$Record<Schema.String, Schema.Codec<Schema.Json, Schema.Json, never, never>>;
+    readonly operations: Schema.$Array<Schema.Struct<{
+        readonly id: Schema.String;
+        readonly method: Schema.Literals<readonly ["GET", "POST", "PUT", "PATCH", "DELETE"]>;
+        readonly path: Schema.String;
+        readonly params: Schema.optionalKey<Schema.$Array<Schema.Struct<{
+            readonly name: Schema.String;
+            readonly schema: Schema.String;
+        }>>>;
+        readonly query: Schema.optionalKey<Schema.$Array<Schema.Struct<{
+            readonly name: Schema.String;
+            readonly required: Schema.Boolean;
+            readonly schema: Schema.String;
+        }>>>;
+        readonly headers: Schema.optionalKey<Schema.$Array<Schema.Struct<{
+            readonly name: Schema.String;
+            readonly required: Schema.Boolean;
+            readonly schema: Schema.String;
+        }>>>;
+        readonly body: Schema.optionalKey<Schema.Struct<{
+            readonly required: Schema.Boolean;
+            readonly schema: Schema.String;
+        }>>;
+        readonly responses: Schema.$Array<Schema.Struct<{
+            readonly status: Schema.Number;
+            readonly schema: Schema.optionalKey<Schema.String>;
+        }>>;
+    }>>;
+}>;
+
+export type ManifestService = typeof service.Type;
+
+declare const generatedBrand: unique symbol;
+
+export type ServiceSource = {
+    readonly [K in keyof LuquSources]: {
+        readonly kind: K;
+    } & LuquSources[K];
+}[keyof LuquSources];
+
+/** Scopes whose values a binding of scope `S` may use: its own and the longer-lived ones. */
+type Visible<S extends ScopeKind> = S extends 'session' ? 'session' : S extends 'suite' ? 'session' | 'suite' : ScopeKind;
+
+/** The outputs a resource exposes. */
+export type OutputsOf<R> = R extends Resource<infer O> ? O : never;
+
+/** What `Luqu.with` accepts: a new definition for any name already bound. */
+export type Overrides<B extends Bindings> = {
+    readonly [K in Names<B>]?: B[K] extends ResourceBinding<Record<string, string>> ? Resource | ((handles: Handles<B>) => Resource) : (values: Values<B>) => unknown;
+};
+
+declare const none: unique symbol;
+
+/** The bindings of a project that has bound nothing yet. */
+export type NoBindings = {
+    readonly [none]: never;
+};
+
+type SourceOptions = {
+    readonly source?: ServiceSource;
+    readonly openapi?: never;
+} | {
+    readonly source: ServiceSource;
+    readonly openapi?: string;
+};
+
+export type BindingOptions = SourceOptions & {
+    readonly timeoutMs?: number;
+};
+
+export type SourceBinding = {
+    readonly source: ServiceSource;
+    readonly openapi?: string;
+};
+
 /**
  * What a `Luqu` offers once it is described: start it, acquire its resources for other processes,
  * open scopes, connect it to a test runner or read the schema of a database.
@@ -745,20 +652,4 @@ export interface Running<B extends Bindings> {
      */
     introspect(name: Names<B>, options: IntrospectOptions): Promise<IntrospectResult>;
 }
-export {};
 ````
-
-## dist/index.d.ts
-
-```text
-export { defineHttpContract } from '@luqu/contracts';
-export type { GetOperation, HttpContract } from '@luqu/contracts';
-export type { LuquSources } from './config/index.js';
-export { generated } from './client-manifest/index.js';
-export type { Generated } from './client-manifest/index.js';
-export { luqu } from './environment/index.js';
-export type { Bindings, Handles, Host, Names, Luqu, ClientBinding, LuquRegister, LuquTest, LuquTestOptions, Runner, RunnerTest, ResourceBinding, Scope, SessionScope, SuiteScope, ScopeKind, SessionOutputs, Selected, StartOptions, ValueBinding, ValueOf, ValueOptions, Values, } from './environment/index.js';
-export { LuquError, container, external, handle, ref, service } from '@luqu/runtime';
-export type { ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Importer, Plugin, Key, Row, SchemaSource, TableSchema, Where, } from '@luqu/runtime';
-export type { IntrospectOptions, IntrospectResult } from './environment/introspect/index.js';
-```

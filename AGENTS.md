@@ -1,6 +1,6 @@
 # Luqu — Contributor Instructions
 
-The canonical specification is `docs/specification/LUQU-SPECIFICATION.md`. Read the relevant sections before modifying the repository. This file is a short operational guide; it does not override the specification, approved policy or accepted ADRs.
+The canonical specifications for implemented behavior are in `openspec/specs/`. Read the relevant capability specs and the applicable requirements in `docs/specification/LUQU-SPECIFICATION.md` before modifying the repository. Requirements omitted from a capability spec retain their original scope, phase and approval status. Resolve apparent conflicts with approved policy and accepted ADRs rather than silently weakening them.
 
 ## Architecture
 
@@ -48,7 +48,7 @@ A technology (test runner, database, container engine, protocol, importer) is a 
 
 ## Workflow
 
-1. Read the specification, owning README, applicable ADRs and nearest local instructions.
+1. Read the relevant behavior specs, engineering policy, owning README, applicable ADRs and local instructions.
 2. Locate the existing module and permitted dependencies; make the smallest cohesive change.
 3. Add behavior/type/conformance tests as applicable; update docs and approved API reports intentionally.
 4. Run focused checks and `bun run verify:fast`; run additional applicable checks from §21. During Phase 0, implement real checks before claiming they exist.

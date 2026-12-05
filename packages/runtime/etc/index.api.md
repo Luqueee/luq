@@ -2,10 +2,9 @@
 
 <!-- Changes require maintainer review. -->
 
-## dist/containers/conformance.d.ts
+## Exports
 
 ````text
-import type { ContainerConformanceCheck, ContainerConformanceOptions, ContainerRuntime } from './model.js';
 /**
  * The checks every {@link ContainerRuntime} must pass: labels, random and pinned ports, exec,
  * idempotent removal and leaving nothing behind when a run is aborted.
@@ -20,19 +19,7 @@ import type { ContainerConformanceCheck, ContainerConformanceOptions, ContainerR
  * ```
  */
 export declare function runContainerConformance(runtime: ContainerRuntime, options?: ContainerConformanceOptions): readonly ContainerConformanceCheck[];
-````
 
-## dist/containers/index.d.ts
-
-```text
-export { runContainerConformance } from './conformance.js';
-export { validateHostPorts } from './model.js';
-export type { ContainerConformanceCheck, ContainerConformanceOptions, ContainerPlugin, ContainerRuntime, ContainerSpec, RunningContainer, } from './model.js';
-```
-
-## dist/containers/model.d.ts
-
-```text
 /** What to run: one container, described independently of the platform that runs it. */
 export interface ContainerSpec {
     readonly image: string;
@@ -53,6 +40,7 @@ export interface ContainerSpec {
     /** Labels set on the container; they let leftovers be found and removed later. */
     readonly labels: Readonly<Record<string, string>>;
 }
+
 /**
  * Validates requested host port mappings.
  *
@@ -61,6 +49,7 @@ export interface ContainerSpec {
  * @throws If a host port is invalid or its container port is not published.
  */
 export declare function validateHostPorts(spec: ContainerSpec): void;
+
 /** A started container. */
 export interface RunningContainer {
     readonly id: string;
@@ -78,6 +67,7 @@ export interface RunningContainer {
     /** Stops and removes the container. Removing a container that is already gone succeeds. */
     remove(signal: AbortSignal): Promise<void>;
 }
+
 /** The port every container platform implements; resources only ever see this. */
 export interface ContainerRuntime {
     /**
@@ -95,16 +85,19 @@ export interface ContainerRuntime {
         readonly value: string;
     }): Promise<readonly string[]>;
 }
+
 export interface ContainerConformanceOptions {
     /** An image that provides `httpd` and `sleep`, such as busybox; default `busybox:1.36`. */
     readonly image?: string;
 }
+
 /** One check of the conformance suite. */
 export interface ContainerConformanceCheck {
     readonly name: string;
     /** Rejects when the runtime breaks the contract. */
     run(): Promise<void>;
 }
+
 /**
  * A container runtime that a project registers as the `containers` capability.
  *
@@ -113,12 +106,7 @@ export interface ContainerConformanceCheck {
 export type ContainerPlugin = ContainerRuntime & {
     readonly capability: 'containers';
 };
-```
 
-## dist/execution/errors.d.ts
-
-```text
-import { LuquError } from '../resources/index.js';
 /**
  * A resource failed while the session was running.
  *
@@ -132,20 +120,7 @@ export declare class ResourceError extends LuquError {
     readonly cleanup: ResourceError[];
     constructor(id: string, phase: 'acquire' | 'ready' | 'release', cause: unknown);
 }
-```
 
-## dist/execution/index.d.ts
-
-```text
-export { ResourceError } from './errors.js';
-export { withSession } from './session.js';
-export type { Session, SessionOptions } from './model.js';
-```
-
-## dist/execution/model.d.ts
-
-```text
-import type { Capabilities } from '../resources/index.js';
 /** What the callback of `withSession` receives. */
 export interface Session {
     /** Unique id of this session, also the `luqu.session` label of the containers it created. */
@@ -153,6 +128,7 @@ export interface Session {
     /** The outputs of every resource, by resource name. */
     readonly outputs: Readonly<Record<string, Record<string, string>>>;
 }
+
 export interface SessionOptions {
     /** Cancels the session: what was acquired is released and `withSession` rejects with the reason. */
     readonly signal?: AbortSignal;
@@ -163,13 +139,7 @@ export interface SessionOptions {
     /** Deadline for releasing resources, independent of failure or cancellation; default 30 000. */
     readonly cleanupTimeoutMs?: number;
 }
-```
 
-## dist/execution/session.d.ts
-
-````text
-import type { Environment } from '../resources/index.js';
-import type { Session, SessionOptions } from './model.js';
 /**
  * Starts an environment, runs `use` while it is ready, and releases everything afterwards.
  *
@@ -192,30 +162,12 @@ import type { Session, SessionOptions } from './model.js';
  * ```
  */
 export declare function withSession<T>(environment: Environment, use: (session: Session) => Promise<T>, options?: SessionOptions): Promise<T>;
-````
 
-## dist/graph/errors.d.ts
-
-```text
-import { LuquError } from '../resources/index.js';
 /** The resources of an environment reference each other in a loop; `message` shows the loop. */
 export declare class CycleError extends LuquError {
     constructor(path: readonly string[]);
 }
-```
 
-## dist/graph/index.d.ts
-
-```text
-export { CycleError } from './errors.js';
-export { plan } from './plan.js';
-export { select } from './select.js';
-```
-
-## dist/graph/plan.d.ts
-
-````text
-import type { Environment } from '../resources/index.js';
 /**
  * Orders an environment into levels that can start in parallel.
  *
@@ -233,12 +185,7 @@ import type { Environment } from '../resources/index.js';
  * ```
  */
 export declare function plan(environment: Environment): readonly (readonly string[])[];
-````
 
-## dist/graph/select.d.ts
-
-```text
-import type { Environment } from '../resources/index.js';
 /**
  * The part of an environment needed by some resources: those, plus everything they reference.
  *
@@ -248,55 +195,7 @@ import type { Environment } from '../resources/index.js';
  * @throws If a name, or a binding referenced along the way, is not in the environment.
  */
 export declare function select(environment: Environment, names: readonly string[]): Environment;
-```
 
-## dist/index.d.ts
-
-```text
-export { service } from './processes/index.js';
-export type { ServiceOptions } from './processes/index.js';
-export { container, external } from './providers/index.js';
-export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers/index.js';
-export { LuquError, handle, isRow, ref } from './resources/index.js';
-export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Plugin, Provider, Ref, ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Resource, ResourceRef, Row, SchemaSource, TableSchema, Where, } from './resources/index.js';
-export { CycleError, plan, select } from './graph/index.js';
-export { ResourceError, withSession } from './execution/index.js';
-export type { Session, SessionOptions } from './execution/index.js';
-export { runContainerConformance, validateHostPorts } from './containers/index.js';
-export type { ContainerConformanceCheck, ContainerConformanceOptions, ContainerPlugin, ContainerRuntime, ContainerSpec, RunningContainer, } from './containers/index.js';
-```
-
-## dist/processes/index.d.ts
-
-```text
-export { service } from './service.js';
-export type { ServiceOptions } from './service.js';
-```
-
-## dist/processes/model.d.ts
-
-```text
-import type { Ready } from '../providers/index.js';
-/** How to start a local HTTP process and when it counts as ready. */
-export interface ProcessConfig {
-    /** Working directory. */
-    readonly cwd: string;
-    /** Executable and arguments; no shell is involved. */
-    readonly command: readonly string[];
-    readonly env?: Readonly<Record<string, string>>;
-    /** Probe after the process prints `LUQU_READY <url>`; defaults to a 30 second timeout. */
-    readonly ready: Exclude<Ready, {
-        type: 'exec';
-    }>;
-}
-```
-
-## dist/processes/service.d.ts
-
-````text
-import type { Ref, Resource } from '../resources/index.js';
-import type { Ready } from '../providers/index.js';
-import type { ProcessConfig } from './model.js';
 export interface ServiceOptions {
     /** Executable and arguments; no shell is involved. */
     readonly command: readonly string[];
@@ -309,6 +208,7 @@ export interface ServiceOptions {
         type: 'exec';
     }>;
 }
+
 /**
  * A local HTTP process that Luqu starts for the session and stops afterwards.
  *
@@ -330,19 +230,13 @@ export interface ServiceOptions {
 export declare function service(options: ServiceOptions): Resource<{
     url: string;
 }, ProcessConfig>;
-````
 
-## dist/providers/container.d.ts
-
-````text
-import type { ContainerSpec } from '../containers/index.js';
-import type { Ref, Resource } from '../resources/index.js';
-import type { Ready } from './readiness.js';
 /** Where a published container port is reachable from the test process. */
 export interface Address {
     readonly host: string;
     readonly port: number;
 }
+
 export interface ContainerOptions<Extra extends string = string> {
     /** Image reference, pulled when it is not present. */
     readonly image: string;
@@ -365,6 +259,7 @@ export interface ContainerOptions<Extra extends string = string> {
     /** Extra outputs derived from the published address, such as a connection URL. */
     readonly expose?: Readonly<Record<Extra, (address: Address) => string>>;
 }
+
 /** The outputs of a container resource: the built-in ones plus the keys of `expose`. */
 export type ContainerOutputs<Extra extends string = string> = {
     /** Where the published port is reachable. */
@@ -376,6 +271,7 @@ export type ContainerOutputs<Extra extends string = string> = {
 } & {
     readonly [K in Extra]: string;
 };
+
 /**
  * A container that Luqu starts for the session and removes afterwards.
  *
@@ -399,12 +295,7 @@ export type ContainerOutputs<Extra extends string = string> = {
  * ```
  */
 export declare function container<const Extra extends string = never>(options: ContainerOptions<Extra>): Resource<ContainerOutputs<Extra>>;
-````
 
-## dist/providers/external.d.ts
-
-````text
-import type { Resource } from '../resources/index.js';
 /**
  * Infrastructure that already exists: staging, a shared database, a service someone else runs.
  *
@@ -421,22 +312,7 @@ import type { Resource } from '../resources/index.js';
 export declare function external<const O extends Record<string, string>>(outputs: O): Resource<{
     readonly [K in keyof O]: string;
 }, O>;
-````
 
-## dist/providers/index.d.ts
-
-```text
-export { container } from './container.js';
-export type { Address, ContainerOptions, ContainerOutputs } from './container.js';
-export { external } from './external.js';
-export { httpReady, tcpOpen, waitUntil } from './readiness.js';
-export type { Ready } from './readiness.js';
-```
-
-## dist/providers/readiness.d.ts
-
-```text
-import { Effect } from 'effect';
 /** A readiness check; HTTP accepts any 2xx unless a status is specified. */
 export type Ready = {
     readonly type: 'tcp';
@@ -451,28 +327,7 @@ export type Ready = {
     readonly status?: number;
     readonly timeoutMs?: number;
 };
-/** Checks a local HTTP endpoint once. */
-export declare function httpReady(base: string, probe: Extract<Ready, {
-    type: 'http';
-}>, signal: AbortSignal): Promise<true | string>;
-/** One attempt that reports success or a short, secret-free reason it is not ready yet. */
-export type Attempt = (signal: AbortSignal) => Promise<true | string>;
-export interface WaitOptions {
-    readonly what: string;
-    readonly displayTimeoutMs?: number;
-    readonly probe?: string;
-    readonly timeoutMs: number;
-    readonly intervalMs?: number;
-}
-/** Retries `attempt` until it succeeds, the deadline passes or the signal aborts. */
-export declare function waitUntil(attempt: Attempt, options: WaitOptions): Effect.Effect<void, unknown, never>;
-/** Succeeds when a TCP connection to `host:port` opens within one second. */
-export declare function tcpOpen(host: string, port: number, signal: AbortSignal): Promise<true | string>;
-```
 
-## dist/resources/errors.d.ts
-
-```text
 /**
  * A Luqu failure with a stable machine-readable code and an optional original cause.
  *
@@ -490,23 +345,7 @@ export declare class LuquError extends Error {
      */
     constructor(code: string, message: string, options?: ErrorOptions);
 }
-```
 
-## dist/resources/index.d.ts
-
-```text
-export { LuquError } from './errors.js';
-export { handle, ref, refTarget } from './reference.js';
-export { isRow } from './schema.js';
-export type { ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Row, SchemaSource, TableSchema, Where, } from './schema.js';
-export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Plugin, Provider, Ref, Resource, ResourceRef, } from './model.js';
-```
-
-## dist/resources/model.d.ts
-
-```text
-import type { ContainerRuntime } from '../containers/index.js';
-import type { SchemaSource } from './schema.js';
 /**
  * Platform services a provider may ask the session for.
  *
@@ -517,6 +356,7 @@ export interface Capabilities {
     /** Where containers run, for example the result of `docker()` from `@luqu/containers`. */
     readonly containers?: ContainerRuntime;
 }
+
 /**
  * A capability, tagged with the name it is registered under in {@link Capabilities}.
  *
@@ -528,6 +368,7 @@ export type Plugin = {
         readonly capability: K;
     };
 }[keyof Capabilities];
+
 /** What a provider receives when the session acquires one resource. */
 export interface AcquireContext {
     /** The key the resource has in the environment. */
@@ -538,6 +379,7 @@ export interface AcquireContext {
     readonly signal: AbortSignal;
     readonly capabilities: Capabilities;
 }
+
 /**
  * A resource that has been acquired and is, or soon will be, usable.
  *
@@ -553,6 +395,7 @@ export interface Lease<Outputs extends Record<string, string>> {
     /** Stops and removes what `acquire` created. Called once, in reverse acquisition order. */
     release(signal: AbortSignal): Promise<void>;
 }
+
 /**
  * How one kind of resource is acquired.
  *
@@ -576,6 +419,7 @@ export interface Provider<Config, Outputs extends Record<string, string>> {
      */
     acquire(config: Config, inputs: Readonly<Record<string, string>>, context: AcquireContext): Promise<Lease<Outputs>>;
 }
+
 /**
  * A description of something an environment needs: an immutable value, not a running thing.
  *
@@ -593,6 +437,7 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     /** Present on resources that hold structured data; read by `Luqu.introspect`. */
     readonly schema?: SchemaSource;
 }
+
 /** A reference to an output of a resource object (see {@link ref}). */
 export interface ResourceRef<K extends string = string> {
     readonly resource: {
@@ -601,6 +446,7 @@ export interface ResourceRef<K extends string = string> {
     readonly output: K;
     readonly type: 'luqu.ref';
 }
+
 /**
  * A reference to an output of whatever is bound under a name in the environment that is finally
  * planned, so a scoped redefinition of that name re-points every dependent.
@@ -610,8 +456,10 @@ export interface BindingRef<K extends string = string> {
     readonly output: K;
     readonly type: 'luqu.ref';
 }
+
 /** A dependency on an output of another resource; created with {@link ref}. */
 export type Ref<K extends string = string> = ResourceRef<K> | BindingRef<K>;
+
 /**
  * Typed stand-in for the resource bound under `binding`, created with {@link handle}.
  *
@@ -622,6 +470,7 @@ export interface Handle<Outputs extends Record<string, string> = Record<string, 
     readonly binding: string;
     readonly outputs?: Outputs;
 }
+
 /**
  * A set of named resources that one source describes, such as the services of a Compose file.
  *
@@ -633,14 +482,10 @@ export interface Importer<Outputs extends Record<string, Record<string, string>>
         readonly [K in keyof Outputs & string]: Resource<Outputs[K]>;
     };
 }
+
 /** Resources by name. The key is the identity used in plans, errors and session outputs. */
 export type Environment = Readonly<Record<string, Resource>>;
-```
 
-## dist/resources/reference.d.ts
-
-````text
-import type { Environment, Handle, Ref, Resource } from './model.js';
 /**
  * Creates a typed stand-in for the resource that is, or will be, bound under `binding`.
  *
@@ -654,6 +499,7 @@ import type { Environment, Handle, Ref, Resource } from './model.js';
  * ```
  */
 export declare function handle<O extends Record<string, string>>(binding: string): Handle<O>;
+
 /**
  * Makes a resource depend on an output of another one.
  *
@@ -671,36 +517,26 @@ export declare function handle<O extends Record<string, string>>(binding: string
  * ```
  */
 export declare function ref<O extends Record<string, string>, C, K extends keyof NoInfer<O> & string>(target: Resource<O, C> | Handle<O>, output: K): Ref<K>;
-/** The environment key a reference points at, if the environment contains it. */
-export declare function refTarget(input: Ref, ids: ReadonlyMap<object, string>, environment: Environment): string | undefined;
-````
 
-## dist/resources/schema.d.ts
-
-```text
 /** The kinds of value a column holds in TypeScript, whatever its database type is. */
 export type ColumnType = 'string' | 'number' | 'boolean' | 'json' | 'date' | 'bytes';
+
 /** One column of a table. */
 export interface ColumnSchema {
     readonly type: ColumnType;
     /** Whether the column accepts `NULL`, so its value is `T | null`. */
     readonly nullable: boolean;
 }
+
 /** One table: its columns by name and the columns of its primary key, in key order. */
 export interface TableSchema {
     readonly columns: Readonly<Record<string, ColumnSchema>>;
     readonly primaryKey: readonly string[];
 }
+
 /** The tables of a database by name; what introspection reads and generation writes. */
 export type DatabaseSchema = Readonly<Record<string, TableSchema>>;
-type ValueOf<C extends ColumnSchema> = {
-    string: string;
-    number: number;
-    boolean: boolean;
-    json: unknown;
-    date: Date;
-    bytes: Uint8Array;
-}[C['type']];
+
 /**
  * The row type of a table: one property per column, `null` where the column is nullable.
  *
@@ -709,7 +545,7 @@ type ValueOf<C extends ColumnSchema> = {
 export type Row<T extends TableSchema> = {
     readonly [K in keyof T['columns']]: T['columns'][K]['nullable'] extends true ? ValueOf<T['columns'][K]> | null : ValueOf<T['columns'][K]>;
 };
-type Comparable = 'string' | 'number' | 'boolean' | 'date';
+
 /**
  * Equality filter of a table: columns and the value each must have (`null` matches `NULL`).
  * `json` and `bytes` columns cannot be compared and are not offered.
@@ -717,8 +553,10 @@ type Comparable = 'string' | 'number' | 'boolean' | 'date';
 export type Where<T extends TableSchema> = {
     readonly [K in keyof T['columns'] as T['columns'][K]['type'] extends Comparable ? K : never]?: Row<T>[K & keyof Row<T>];
 };
+
 /** The primary key of a table: the value of a single-column key, or an object of its columns. */
 export type Key<T extends TableSchema> = T['primaryKey'] extends readonly [infer K] ? K extends keyof Row<T> ? Row<T>[K] : never : Pick<Row<T>, T['primaryKey'][number] & keyof Row<T>>;
+
 /**
  * Read-only access to the rows of a database, typed by its generated schema. For assertions on
  * persisted state; there are no writes.
@@ -754,6 +592,7 @@ export interface DatabaseClient<S extends DatabaseSchema> extends AsyncDisposabl
      */
     count<const T extends keyof S & string>(table: T, where?: Where<S[T]>): Promise<number>;
 }
+
 /**
  * Whether `value` has the shape the table declares: every column present with a value of its type,
  * `null` only where it is nullable. A guard, not a conversion: it is how a client tells a row it
@@ -764,6 +603,7 @@ export interface DatabaseClient<S extends DatabaseSchema> extends AsyncDisposabl
  * @returns `true` when `value` is a `Row<T>`.
  */
 export declare function isRow<T extends TableSchema>(table: T, value: unknown): value is Row<T>;
+
 /**
  * How a resource tells its schema, for `Luqu.introspect`. Only resources that hold structured data
  * (databases) offer it.
@@ -791,5 +631,32 @@ export interface SchemaSource {
      */
     client?<S extends DatabaseSchema>(outputs: Readonly<Record<string, string>>, schema: S): Promise<DatabaseClient<S>>;
 }
-export {};
+````
+
+## Referenced, not exported
+
+```text
+/** How to start a local HTTP process and when it counts as ready. */
+export interface ProcessConfig {
+    /** Working directory. */
+    readonly cwd: string;
+    /** Executable and arguments; no shell is involved. */
+    readonly command: readonly string[];
+    readonly env?: Readonly<Record<string, string>>;
+    /** Probe after the process prints `LUQU_READY <url>`; defaults to a 30 second timeout. */
+    readonly ready: Exclude<Ready, {
+        type: 'exec';
+    }>;
+}
+
+type ValueOf<C extends ColumnSchema> = {
+    string: string;
+    number: number;
+    boolean: boolean;
+    json: unknown;
+    date: Date;
+    bytes: Uint8Array;
+}[C['type']];
+
+type Comparable = 'string' | 'number' | 'boolean' | 'date';
 ```

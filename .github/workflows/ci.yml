@@ -68,7 +68,7 @@ jobs:
           go-version: '1.25.0'
           cache-dependency-path: tests/projects/checkout/services/billing/go.sum
       - run: bun install --frozen-lockfile
-      - run: bun run build && bun run format:check && bun run check:architecture && bun run check:api && bun run lint && bun run typecheck
+      - run: bun run build && bun run format:check && bun run check:architecture && bun run check:specs && bun run check:api && bun run lint && bun run typecheck
       - run: >-
           bun --bun vitest run
           --exclude 'tests/http/go-consumer/**'
