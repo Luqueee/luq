@@ -178,10 +178,25 @@ describe('composition', () => {
       expect(env.box.address).toBe('127.0.0.1:40000');
     }
     expect(runs).toEqual(['busybox']);
-    expect(() => lq.use(fakePlatform(runs))).toThrow('already registered');
+    expect(() => lq.use(fakePlatform(runs))).toThrow(
+      expect.objectContaining({ code: 'capability_registered' }),
+    );
     const other: string[] = [];
     await using _ = await lq.with({}, { plugins: [fakePlatform(other)] }).start(['box']);
     expect(other).toEqual(['busybox']);
+  });
+
+  it('leaves the receiver without the capability that `use` registered on its result', async () => {
+    const base = luqu.bind(
+      'box',
+      container({ image: 'busybox', port: 5432, ready: { type: 'exec', command: ['true'] } }),
+    );
+    const runs: string[] = [];
+    const withPlatform = base.use(fakePlatform(runs));
+    expect(withPlatform).not.toBe(base);
+    await expect(base.start(['box'])).rejects.toThrow();
+    await using _ = await withPlatform.start(['box']);
+    expect(runs).toEqual(['busybox']);
   });
 
   it('says what is missing when a resource needs a platform nobody registered', async () => {
