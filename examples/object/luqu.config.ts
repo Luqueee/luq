@@ -16,19 +16,15 @@ const lq = luqu
       ready: { type: 'http', path: '/health', timeoutMs: 5000 },
     }),
   )
-  // A value of the `test` scope: every test gets its own directory, removed afterwards.
-  .value(
-    'scratch',
-    async () => {
-      const dir = await mkdtemp(join(tmpdir(), 'luqu-example-'));
-      return { dir, [Symbol.asyncDispose]: () => rm(dir, { recursive: true, force: true }) };
-    },
-    { scope: 'test' },
-  )
-  // A value of the `session` scope: built once in each worker and shared by all its tests.
-  .value('run', async () => ({ id: randomUUID(), [Symbol.asyncDispose]: async () => {} }), {
-    scope: 'session',
-  });
+  // A value is something your tests need that Luqu creates and cleans up for you; `scope` says how
+  // often. `test`: a fresh one for every test, removed when the test ends (a scratch directory).
+  .value('scratch', () => mkdtemp(join(tmpdir(), 'luqu-example-')), {
+    scope: 'test',
+    dispose: (dir) => rm(dir, { recursive: true, force: true }),
+  })
+  // `session`: built once per worker and shared by all its tests, for what is costly to create
+  // (here a stand-in for a user you log in with).
+  .value('admin', () => ({ id: randomUUID(), name: 'admin' }), { scope: 'session' });
 
 // `luqu test` reads the project from the default export.
 export default lq;

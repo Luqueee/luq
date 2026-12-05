@@ -151,11 +151,12 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * Declares a value built in the test process: a database helper, a generated client, a fake clock.
    *
    * The factory runs once per instance of its scope and receives exactly the bindings in `needs`.
-   * If the value has `[Symbol.asyncDispose]` or `[Symbol.dispose]` it is disposed when its scope closes.
+   * When its scope closes the value is cleaned up with `dispose`, or, if that is omitted, with its own
+   * `[Symbol.asyncDispose]` or `[Symbol.dispose]`.
    *
    * @param name - Unique in this scope.
    * @param factory - Builds the value; may be async.
-   * @param options - `scope` (`session`, `suite` or `test`) and `needs`.
+   * @param options - `scope` (`session`, `suite` or `test`), `needs` and an optional `dispose` that cleans the value up.
    * @returns A new `Luqu` that knows the name, the value type and its scope.
    * @throws If the name is already bound, a need is not bound before this binding, or a need lives
    * shorter than this binding (a `suite` value cannot need a `test` value).
@@ -165,7 +166,11 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * ```ts
    * luqu
    *   .bind('db', postgres())
-   *   .value('users', ({ db }) => createUsersRepo(db.url), { scope: 'test', needs: ['db'] });
+   *   .value('users', ({ db }) => createUsersRepo(db.url), { scope: 'test', needs: ['db'] })
+   *   .value('scratch', () => mkdtemp(join(tmpdir(), 'test-')), {
+   *     scope: 'test',
+   *     dispose: (dir) => rm(dir, { recursive: true, force: true }),
+   *   });
    * ```
    */
   value<
@@ -176,7 +181,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   >(
     name: Name,
     factory: (values: Pick<Values<B, S>, Needs[number] & keyof Values<B, S>>) => V | Promise<V>,
-    options: ValueOptions<S, Needs>,
+    options: ValueOptions<S, Needs, Awaited<V>>,
   ): Luqu<B & { readonly [K in Name]: ValueBinding<Awaited<V>, S> }>;
   /**
    * A child that explicitly redefines bindings, and optionally capabilities, by name. The parent is

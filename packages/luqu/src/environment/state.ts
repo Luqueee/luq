@@ -29,6 +29,7 @@ export interface ValueEntry {
   readonly scope: ScopeKind;
   readonly needs: readonly string[];
   readonly build: (values: Readonly<Record<string, unknown>>) => unknown;
+  readonly dispose?: (value: unknown) => void | Promise<void>;
 }
 
 export type Entry = ResourceEntry | ValueEntry;

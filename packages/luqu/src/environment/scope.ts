@@ -47,11 +47,11 @@ interface Lifetime {
 function own<A>(
   lifetime: Lifetime,
   acquireValue: Effect.Effect<A, OperationError>,
-  release: (value: A) => Promise<void>,
+  release: (value: A) => void | Promise<void>,
 ) {
   return Scope.provide(
     Effect.acquireRelease(acquireValue, (value) =>
-      attempt(() => release(value)).pipe(
+      attempt(async () => release(value)).pipe(
         Effect.catch((error) =>
           Effect.sync(() => {
             lifetime.errors.push(error.cause);
@@ -96,7 +96,7 @@ function build(name: string, entry: ValueEntry, all: Values, lifetime: Lifetime)
     const value = yield* own(
       lifetime,
       attempt(async () => entry.build(Object.freeze(needs))),
-      disposeOf,
+      entry.dispose ?? disposeOf,
     );
     all.set(name, value);
     return undefined;

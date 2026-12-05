@@ -87,7 +87,11 @@ export type Values<B extends Bindings, S extends ScopeKind = 'test'> = {
 };
 
 /** Options of a value binding. */
-export interface ValueOptions<Kind extends ScopeKind, Needs extends readonly string[]> {
+export interface ValueOptions<
+  Kind extends ScopeKind,
+  Needs extends readonly string[],
+  Value = unknown,
+> {
   /** When the factory runs and how long its value lives. */
   readonly scope: Kind;
   /**
@@ -95,6 +99,11 @@ export interface ValueOptions<Kind extends ScopeKind, Needs extends readonly str
    * inferred from the function. Defaults to none.
    */
   readonly needs?: Needs;
+  /**
+   * Cleans the value up when its scope closes, even if the test failed. It replaces the value's own
+   * `[Symbol.asyncDispose]` / `[Symbol.dispose]`, which is still used when this is omitted.
+   */
+  readonly dispose?: (value: Value) => void | Promise<void>;
 }
 
 /** The outputs of acquired resources by binding name; plain strings, so they can cross a process boundary. */

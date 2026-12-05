@@ -3,22 +3,22 @@ import { vitest } from 'luqu/vitest';
 import lq from './luqu.config';
 
 const test = lq.test(vitest);
-const seen: { run?: string; scratch?: string } = {};
+const seen: { admin?: string; scratch?: string } = {};
 
 test(
   'the first test records what it was given',
-  { needs: ['run', 'scratch'] },
-  ({ run, scratch }) => {
-    seen.run = run.id;
-    seen.scratch = scratch.dir;
+  { needs: ['admin', 'scratch'] },
+  ({ admin, scratch }) => {
+    seen.admin = admin.id;
+    seen.scratch = scratch;
   },
 );
 
 test(
-  'a session value is shared, a test value is not',
-  { needs: ['run', 'scratch'] },
-  ({ run, scratch }) => {
-    expect(run.id).toBe(seen.run);
-    expect(scratch.dir).not.toBe(seen.scratch);
+  'the admin is shared, the scratch directory is not',
+  { needs: ['admin', 'scratch'] },
+  ({ admin, scratch }) => {
+    expect(admin.id).toBe(seen.admin);
+    expect(scratch).not.toBe(seen.scratch);
   },
 );
