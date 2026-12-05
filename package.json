@@ -22,7 +22,8 @@
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
     "lint": "oxlint --type-aware --deny-warnings .",
-    "typecheck": "bun run build && tsc --noEmit",
+    "typecheck": "bun run build && bun run typecheck:built",
+    "typecheck:built": "tsc --noEmit",
     "test:unit": "bun --bun vitest run --exclude 'examples/**'",
     "test:external": "bun tooling/external/src/runner/cli.ts",
     "check:architecture": "bun tooling/architecture/src/validation/check.ts",
@@ -38,7 +39,8 @@
     "example:containers": "bun run build && cd examples/containers && node ../../packages/luqu/dist/cli/bin.js test",
     "example:compose": "bun run build && cd examples/compose && node ../../packages/luqu/dist/cli/bin.js compose stack compose.yaml && node ../../packages/luqu/dist/cli/bin.js compose stack compose.yaml --check && node ../../packages/luqu/dist/cli/bin.js test; status=$?; rm -rf .luqu; exit $status",
     "example:database": "bun run build && cd examples/database && node ../../packages/luqu/dist/cli/bin.js introspect db && cat .luqu/db/schema.ts && node ../../packages/luqu/dist/cli/bin.js introspect db --check; status=$?; rm -rf .luqu; exit $status",
-    "verify:fast": "bun run build && bun run format:check && bun run check:architecture && bun run check:specs && bun run check:api && bun run lint && bun run typecheck && bun run test:unit"
+    "verify:checks": "bun run --parallel build format:check check:architecture check:specs && bun run check:api && bun run --parallel lint typecheck:built",
+    "verify:fast": "bun run verify:checks && bun run test:unit"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.0",
