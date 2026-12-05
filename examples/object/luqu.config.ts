@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,7 +24,11 @@ const lq = luqu
       return { dir, [Symbol.asyncDispose]: () => rm(dir, { recursive: true, force: true }) };
     },
     { scope: 'test' },
-  );
+  )
+  // A value of the `session` scope: built once in each worker and shared by all its tests.
+  .value('run', async () => ({ id: randomUUID(), [Symbol.asyncDispose]: async () => {} }), {
+    scope: 'session',
+  });
 
 // `luqu test` reads the project from the default export.
 export default lq;
