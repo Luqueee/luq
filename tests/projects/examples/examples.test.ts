@@ -6,15 +6,18 @@ const workspace = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = `${workspace}packages/luqu/dist/cli/bin.js`;
 
 // `containers` needs Docker, so it is run by hand; the others must keep working as documented.
-it.each(['object', 'http'])(
+it.each([
+  ['object', 4],
+  ['http', 2],
+])(
   'the %s example passes with `luqu test`',
-  (name) => {
+  (name, tests) => {
     const run = spawnSync(process.execPath, [cli, 'test'], {
       cwd: `${workspace}examples/${name}`,
       encoding: 'utf8',
       env: { ...process.env, FORCE_COLOR: '0' },
     });
-    expect(run.stdout + run.stderr).toContain('2 passed');
+    expect(run.stdout + run.stderr).toContain(`${tests} passed`);
     expect(run.status).toBe(0);
   },
   60_000,
