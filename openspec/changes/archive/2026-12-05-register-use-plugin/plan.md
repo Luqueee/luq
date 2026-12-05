@@ -16,4 +16,4 @@ Registers `Luqu.use(plugin)` (and the `plugins` option of `Luqu.with`), the last
 
 - [x] 1.1 Write the delta spec.
 - [x] 1.2 Validate with `openspec validate register-use-plugin --strict` and `bun run check:specs`.
-- [ ] 1.3 Review the spec; archiving waits for that review.
+- [x] 1.3 Review the spec; archiving waits for that review.
