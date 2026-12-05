@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { ComposeError, compose, renderInfra } from '@luqu/compose';
 import {
   checkResourceSpec,
   defineContainerResource,
@@ -125,4 +126,13 @@ assert.deepEqual(checkResourceSpec(postgres.spec), []);
 assert.throws(
   () => validateHostPorts({ image: 'x', labels: {}, ports: [80], hostPorts: { 81: 8081 } }),
   /unpublished/,
+);
+
+// A Compose file is analyzed without starting anything; unsupported keys are named, not ignored.
+const stack = compose({ services: { db: { image: 'redis:7', ports: ['6379:6379'] } } });
+assert.deepEqual(stack.resources.db.provider.outputs, ['host', 'port', 'port6379']);
+assert.match(renderInfra(stack.topology), /port6379: string/);
+assert.throws(
+  () => compose({ services: { web: { build: '.' } } }),
+  (error) => error instanceof ComposeError && /build/.test(error.message),
 );

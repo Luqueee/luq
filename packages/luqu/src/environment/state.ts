@@ -1,5 +1,12 @@
 import { handle } from '@luqu/runtime';
-import type { Capabilities, Environment, Handle, Resource } from '@luqu/runtime';
+import type {
+  Capabilities,
+  ContainerPlugin,
+  Environment,
+  Handle,
+  Importer,
+  Resource,
+} from '@luqu/runtime';
 import type { ScopeKind } from './bindings';
 import type { ClientFactory } from './clients';
 
@@ -78,4 +85,24 @@ export function closure(state: State, names: readonly string[]): Closure {
     resources: [...resources],
     values: [...state.entries.keys()].filter((name) => values.has(name)),
   };
+}
+
+/**
+ * Registers a container plugin, or binds every resource of an importer under its own name; a
+ * capability or a name that is already registered is an error.
+ */
+export function withSource(state: State, source: ContainerPlugin | Importer): State {
+  if (!('resources' in source)) {
+    const { capabilities } = state;
+    if (Object.hasOwn(capabilities, source.capability))
+      throw new Error(`Capability "${source.capability}" is already registered in this scope`);
+    return { ...state, capabilities: { ...capabilities, containers: source } };
+  }
+  const importer = source;
+  const entries = new Map(state.entries);
+  for (const [name, resource] of Object.entries(importer.resources)) {
+    if (entries.has(name)) throw new Error(`Cannot import "${name}": it is already bound`);
+    entries.set(name, { kind: 'resource', build: () => resource });
+  }
+  return { ...state, entries };
 }

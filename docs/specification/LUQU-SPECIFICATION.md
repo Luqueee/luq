@@ -258,7 +258,7 @@ export default luqu.use(compose('./compose.yaml')).bind('api', ({ db }) => servi
 export const staging = lq.with({ db: external({ url: process.env.DATABASE_URL }) });
 ```
 
-Compose declares topology only: it does not carry a database schema or an HTTP contract. Those come from other sources (a discovery source for a service, `luqu introspect` for a database) and may be hinted with `x-luqu` extension keys in the same file. `luqu generate` analyzes the YAML statically, without starting anything, and writes a declaration file with the service names so references are typed; `--check` detects it stale. Compose files are merged with Compose's own rules, including inline fragments; Luqu defines no merge of its own. Anything outside the supported Compose subset is an explicit diagnostic.
+Compose declares topology only: it does not carry a database schema or an HTTP contract. Those come from other sources (a discovery source for a service, `luqu introspect` for a database) and may be hinted with `x-luqu` extension keys in the same file. `luqu compose <name> <file>...` analyzes the YAML statically, without starting anything, and writes `.luqu/<name>/infra.ts` with the service names and their outputs so `compose<Infra>(...)` is typed; `--check` detects it stale. Several files and inline fragments are merged following Compose's documented rules (`!override`, `!reset`) and handed unchanged to `docker compose` at execution; host ports are always random so parallel sessions do not collide. Anything outside the supported Compose subset is an explicit diagnostic.
 
 A name is unique within a scope: binding it twice is an error. `with` creates a child that redefines it explicitly, and dependents follow because references are by binding name. The container platform is a capability registered with `use` (`docker({ via: 'cli' | 'api' })` or `testcontainers()`, ADR 0011), not a parameter of each resource, so changing platform in CI is one line.
 
@@ -409,7 +409,7 @@ An execution plan includes selected tests, known dependencies, ownership, isolat
 
 Start with in-process/local execution. Keep execution and reporting interfaces independent from the local scheduler so remote workers can be added later. Remote execution requires an explicit serializable plan, artifact distribution, version negotiation, authenticated transport, secret delivery, cancellation, leases and recovery. Arbitrary local closures are not portable by default. Do not build these distributed mechanisms before a demonstrated need.
 
-The container platform is a registered capability (`docker({ via })`), and Docker Compose is an importer that analyzes the file statically and runs the real `docker compose` under a per-session project name, with an ownership label and `down -v` on release. Static generation and compilation never acquire infrastructure: reading a database schema is the explicit `luqu introspect` command. See ADR 0011 and ADR 0013.
+The container platform is a registered capability (`docker({ via })`), and Docker Compose is an importer (`@luqu/compose`) that analyzes the file statically and runs the real `docker compose` under a per-session project name, with an ownership label and `down -v` on release. Static generation and compilation never acquire infrastructure: reading a database schema is the explicit `luqu introspect` command. See ADR 0011 and ADR 0013.
 
 ## 8. Testing, evidence and adaptive verification
 

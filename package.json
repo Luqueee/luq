@@ -10,6 +10,7 @@
     "packages/codegen",
     "packages/compiler",
     "packages/adapters/http",
+    "packages/adapters/compose",
     "packages/runtime",
     "packages/containers",
     "packages/luqu"
@@ -35,6 +36,7 @@
     "example:node-test": "bun run build && cd examples/node-test && node ../../packages/luqu/dist/cli/bin.js test --runner=node:test",
     "example:http": "bun run build && cd examples/http && node ../../packages/luqu/dist/cli/bin.js test",
     "example:containers": "bun run build && cd examples/containers && node ../../packages/luqu/dist/cli/bin.js test",
+    "example:compose": "bun run build && cd examples/compose && node ../../packages/luqu/dist/cli/bin.js compose stack compose.yaml && node ../../packages/luqu/dist/cli/bin.js compose stack compose.yaml --check && node ../../packages/luqu/dist/cli/bin.js test; status=$?; rm -rf .luqu; exit $status",
     "example:database": "bun run build && cd examples/database && node ../../packages/luqu/dist/cli/bin.js introspect db && cat .luqu/db/schema.ts && node ../../packages/luqu/dist/cli/bin.js introspect db --check; status=$?; rm -rf .luqu; exit $status",
     "verify:fast": "bun run build && bun run format:check && bun run check:architecture && bun run check:api && bun run lint && bun run typecheck && bun run test:unit"
   },
@@ -42,6 +44,7 @@
     "@effect/vitest": "4.2.0",
     "@luqu/codegen": "workspace:*",
     "@luqu/compiler": "workspace:*",
+    "@luqu/compose": "workspace:*",
     "@luqu/containers": "workspace:*",
     "@luqu/contracts": "workspace:*",
     "@luqu/core": "workspace:*",

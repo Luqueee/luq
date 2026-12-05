@@ -1,7 +1,13 @@
 import { Effect } from 'effect';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
-import type { ContainerPlugin, DatabaseClient, DatabaseSchema, Resource } from '@luqu/runtime';
+import type {
+  ContainerPlugin,
+  DatabaseClient,
+  DatabaseSchema,
+  Importer,
+  Resource,
+} from '@luqu/runtime';
 import { openChild, openSession } from './scope';
 import { acquire, introspectWithHost, startScopes } from './session';
 import type { Open } from './scope';
@@ -12,6 +18,7 @@ import {
   environment,
   isResource,
   rank,
+  withSource,
   type Entry,
   type ResourceEntry,
   type State,
@@ -104,11 +111,12 @@ class Root<B extends Bindings> implements Luqu<B> {
     this.#state = state;
   }
 
-  use(plugin: ContainerPlugin): Root<B> {
-    const { capabilities } = this.#state;
-    if (Object.hasOwn(capabilities, plugin.capability))
-      throw new Error(`Capability "${plugin.capability}" is already registered in this scope`);
-    return new Root({ ...this.#state, capabilities: { ...capabilities, containers: plugin } });
+  use(plugin: ContainerPlugin): Root<B>;
+  use<const O extends Record<string, Record<string, string>>>(
+    importer: Importer<O>,
+  ): Root<B & { readonly [K in keyof O & string]: ResourceBinding<O[K]> }>;
+  use(source: ContainerPlugin | Importer) {
+    return new Root(withSource(this.#state, source));
   }
 
   bind<const Name extends string, R extends Resource>(

@@ -9,6 +9,7 @@
     { "path": "../runtime" },
     { "path": "../discovery/go" },
     { "path": "../discovery/ts" },
-    { "path": "../adapters/http" }
+    { "path": "../adapters/http" },
+    { "path": "../adapters/compose" }
   ]
 }

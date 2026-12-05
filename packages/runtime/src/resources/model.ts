@@ -117,5 +117,17 @@ export interface Handle<Outputs extends Record<string, string> = Record<string, 
   readonly outputs?: Outputs;
 }
 
+/**
+ * A set of named resources that one source describes, such as the services of a Compose file.
+ *
+ * @typeParam Outputs - The outputs of each resource, by name.
+ * @remarks `Luqu.use` binds every resource under its name, as if each had been written with `bind`.
+ */
+export interface Importer<
+  Outputs extends Record<string, Record<string, string>> = Record<string, Record<string, string>>,
+> {
+  readonly resources: { readonly [K in keyof Outputs & string]: Resource<Outputs[K]> };
+}
+
 /** Resources by name. The key is the identity used in plans, errors and session outputs. */
 export type Environment = Readonly<Record<string, Resource>>;

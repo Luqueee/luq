@@ -254,7 +254,7 @@ export type { ServiceOptions, ServiceProcess } from './processes/index.js';
 export { container, external } from './providers/index.js';
 export type { Address, ContainerOptions, ContainerOutputs } from './providers/index.js';
 export { handle, isRow, ref } from './resources/index.js';
-export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Lease, Provider, Ref, ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Resource, ResourceRef, Row, SchemaSource, TableSchema, Where, } from './resources/index.js';
+export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Provider, Ref, ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Resource, ResourceRef, Row, SchemaSource, TableSchema, Where, } from './resources/index.js';
 export { CycleError, plan, select } from './graph/index.js';
 export { ResourceError, withSession } from './execution/index.js';
 export type { Session, SessionOptions } from './execution/index.js';
@@ -458,7 +458,7 @@ export { external } from './external.js';
 export { handle, ref, refTarget } from './reference.js';
 export { isRow } from './schema.js';
 export type { ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Row, SchemaSource, TableSchema, Where, } from './schema.js';
-export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Lease, Provider, Ref, Resource, ResourceRef, } from './model.js';
+export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Provider, Ref, Resource, ResourceRef, } from './model.js';
 ```
 
 ## dist/resources/model.d.ts
@@ -567,6 +567,17 @@ export interface Handle<Outputs extends Record<string, string> = Record<string, 
     readonly type: 'luqu.handle';
     readonly binding: string;
     readonly outputs?: Outputs;
+}
+/**
+ * A set of named resources that one source describes, such as the services of a Compose file.
+ *
+ * @typeParam Outputs - The outputs of each resource, by name.
+ * @remarks `Luqu.use` binds every resource under its name, as if each had been written with `bind`.
+ */
+export interface Importer<Outputs extends Record<string, Record<string, string>> = Record<string, Record<string, string>>> {
+    readonly resources: {
+        readonly [K in keyof Outputs & string]: Resource<Outputs[K]>;
+    };
 }
 /** Resources by name. The key is the identity used in plans, errors and session outputs. */
 export type Environment = Readonly<Record<string, Resource>>;
