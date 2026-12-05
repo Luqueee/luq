@@ -2,13 +2,7 @@ import { Effect } from 'effect';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import { LuquError } from '@luqu/runtime';
-import type {
-  ContainerPlugin,
-  DatabaseClient,
-  DatabaseSchema,
-  Importer,
-  Resource,
-} from '@luqu/runtime';
+import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
 import { openChild, openSession } from './scope';
 import { acquire, introspectWithHost, startScopes } from './session';
 import type { Open } from './scope';
@@ -38,7 +32,7 @@ import type {
   ValueBinding,
   ValueOptions,
   Values,
-  Scope,
+  SessionScope,
 } from './bindings';
 import type { Luqu } from './model';
 import type { IntrospectOptions, IntrospectResult } from './introspect';
@@ -65,8 +59,12 @@ function plain(open: Open): object {
   return {
     kind: open.kind,
     values: Object.freeze(values),
-    scope: async (kind: 'suite' | 'test', names: readonly string[]) =>
-      plain(await openChild(open, kind, names)),
+    ...(open.kind === 'session'
+      ? { suite: async (names: readonly string[]) => plain(await openChild(open, 'suite', names)) }
+      : {}),
+    ...(open.kind === 'test'
+      ? {}
+      : { test: async (names: readonly string[]) => plain(await openChild(open, 'test', names)) }),
     close: () => open.close(),
     [Symbol.asyncDispose]: () => open.close(),
   };
@@ -79,11 +77,11 @@ class Root<B extends Bindings> implements Luqu<B> {
     this.#state = state;
   }
 
-  use(plugin: ContainerPlugin): Root<B>;
+  use(plugin: Plugin): Root<B>;
   use<const O extends Record<string, Record<string, string>>>(
     importer: Importer<O>,
   ): Root<B & { readonly [K in keyof O & string]: ResourceBinding<O[K]> }>;
-  use(source: ContainerPlugin | Importer) {
+  use(source: Plugin | Importer) {
     return new Root(withSource(this.#state, source));
   }
 
@@ -144,7 +142,7 @@ class Root<B extends Bindings> implements Luqu<B> {
 
   with(
     overrides: Readonly<Record<string, unknown>>,
-    options: { readonly plugins?: readonly ContainerPlugin[] } = {},
+    options: { readonly plugins?: readonly Plugin[] } = {},
   ): Root<B> {
     const entries = new Map(this.#state.entries);
     for (const [name, definition] of Object.entries(overrides)) {
@@ -175,10 +173,10 @@ class Root<B extends Bindings> implements Luqu<B> {
     return child;
   }
 
-  #replace(plugin: ContainerPlugin): Root<B> {
+  #replace(plugin: Plugin): Root<B> {
     return new Root({
       ...this.#state,
-      capabilities: { ...this.#state.capabilities, containers: plugin },
+      capabilities: { ...this.#state.capabilities, [plugin.capability]: plugin },
     });
   }
 
@@ -213,12 +211,11 @@ class Root<B extends Bindings> implements Luqu<B> {
     return { outputs: acquired.outputs, close, [Symbol.asyncDispose]: close };
   }
 
-  scope<const N extends readonly Names<B>[]>(
-    kind: 'session',
+  session<const N extends readonly Names<B>[]>(
     names: N,
     options?: StartOptions,
-  ): Promise<Scope<B, N[number]>>;
-  async scope(_kind: 'session', names: readonly string[], options: StartOptions = {}) {
+  ): Promise<SessionScope<B, N[number]>>;
+  async session(names: readonly string[], options: StartOptions = {}) {
     return plain(await openSession(this.#state, names, options));
   }
 

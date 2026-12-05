@@ -6,6 +6,8 @@ import type {
   Names,
   Scope,
   Selected,
+  SessionScope,
+  SuiteScope,
   SessionOutputs,
   StartOptions,
 } from './bindings';
@@ -55,11 +57,10 @@ export interface LuquTest<B extends Bindings, O extends object> extends LuquRegi
 
 /** The part of a `Luqu` that connects it to a runner: opening the session scope. */
 interface Attachable<B extends Bindings> {
-  scope(
-    kind: 'session',
+  session(
     names: readonly Names<B>[],
     options: { readonly outputs: SessionOutputs },
-  ): Promise<Scope<B, Names<B>>>;
+  ): Promise<SessionScope<B, Names<B>>>;
 }
 
 async function runScoped<B extends Bindings, N extends Names<B>>(
@@ -96,7 +97,9 @@ export function createTest<B extends Bindings, O extends object>(
   runner: Runner<O>,
 ): LuquTest<B, O> {
   const wanted = new Set<Names<B>>();
-  let opened: Promise<{ session: Scope<B, Names<B>>; suite: Scope<B, Names<B>> }> | undefined;
+  let opened:
+    | Promise<{ session: SessionScope<B, Names<B>>; suite: SuiteScope<B, Names<B>> }>
+    | undefined;
   // Opened by the first test that runs: by then the file has declared every test, so `wanted` is complete.
   const open = () => (opened ??= openScopes(lq, () => runner.outputs(), [...wanted]));
   runner.afterAll(async () => {
@@ -119,9 +122,7 @@ export function createTest<B extends Bindings, O extends object>(
     (run: RunnerTest<O>): LuquRegister<B, O> =>
     (name, options, fn) => {
       for (const binding of options.needs) wanted.add(binding);
-      run(name, options, () =>
-        runScoped(async () => (await open()).suite.scope('test', options.needs), fn),
-      );
+      run(name, options, () => runScoped(async () => (await open()).suite.test(options.needs), fn));
     };
   return Object.assign(register(runner.test), {
     skip: register(runner.test.skip),
@@ -165,8 +166,7 @@ export interface Running<B extends Bindings> {
    * Acquires resources and nothing else, for a process that runs tests elsewhere.
    *
    * A test runner with workers acquires the infrastructure once in its main process, hands
-   * the `outputs` of the {@link Host} to the workers, and each worker attaches with `scope('session', names,
-   * { outputs })`. Values are never acquired here: they are built where the tests run.
+   * the `outputs` of the {@link Host} to the workers, and each worker attaches with `session(names, { outputs })`. Values are never acquired here: they are built where the tests run.
    *
    * @param names - Bindings to acquire, with what they need; every resource when omitted.
    * @param options - Cancellation.
@@ -181,12 +181,11 @@ export interface Running<B extends Bindings> {
   host(names?: readonly Names<B>[], options?: Pick<StartOptions, 'signal'>): Promise<Host>;
   /**
    * Opens the longest-lived scope: acquires the resources `names` need and builds their session
-   * values. Open shorter-lived scopes inside it with `Scope.scope`.
+   * values. Open shorter-lived scopes inside it with `SessionScope.suite` and `.test`.
    *
    * It is what a test-runner integration uses: one session per run, a suite scope per file, a test
    * scope per test.
    *
-   * @param kind - Always `'session'`; shorter scopes are opened from the result.
    * @param names - The bindings to open. Include everything any test inside will ask for.
    * @param options - Cancellation, and `outputs` to attach to resources a `Luqu.host` already
    * acquired instead of acquiring them.
@@ -194,17 +193,16 @@ export interface Running<B extends Bindings> {
    * @throws Like `Luqu.start`.
    * @example
    * ```ts
-   * await using session = await lq.scope('session', ['db', 'users']);
-   * const suite = await session.scope('suite', ['db', 'users']);
-   * const test = await suite.scope('test', ['users']);
+   * await using session = await lq.session(['db', 'users']);
+   * const suite = await session.suite(['db', 'users']);
+   * const test = await suite.test(['users']);
    * await test.close();
    * ```
    */
-  scope<const N extends readonly Names<B>[]>(
-    kind: 'session',
+  session<const N extends readonly Names<B>[]>(
     names: N,
     options?: StartOptions,
-  ): Promise<Scope<B, N[number]>>;
+  ): Promise<SessionScope<B, N[number]>>;
   /**
    * Connects the project to a test runner and returns its `test` function.
    *

@@ -12,6 +12,18 @@ export interface Capabilities {
   readonly containers?: ContainerRuntime;
 }
 
+/**
+ * A capability, tagged with the name it is registered under in {@link Capabilities}.
+ *
+ * @remarks `Luqu.use` registers it there, so a new capability is a new key of `Capabilities`; `use`
+ * needs no change.
+ */
+export type Plugin = {
+  readonly [K in keyof Capabilities]-?: NonNullable<Capabilities[K]> & {
+    readonly capability: K;
+  };
+}[keyof Capabilities];
+
 /** What a provider receives when the session acquires one resource. */
 export interface AcquireContext {
   /** The key the resource has in the environment. */

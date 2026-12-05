@@ -73,7 +73,7 @@ describe('host and attach', () => {
 
   it('says which resources the host did not acquire', async () => {
     const lq = project([]);
-    await expect(lq.scope('session', ['users'], { outputs: {} })).rejects.toThrow(
+    await expect(lq.session(['users'], { outputs: {} })).rejects.toThrow(
       'The host did not acquire: db',
     );
   });
@@ -91,7 +91,7 @@ describe('host and attach', () => {
       { scope: 'session', needs: ['db'] },
     );
     const host = await lq.host();
-    const session = await lq.scope('session', ['pool'], { outputs: host.outputs });
+    const session = await lq.session(['pool'], { outputs: host.outputs });
     expect(session.values.pool.url).toBe('url:db');
     await session.close();
     expect(disposed).toEqual(['pool']);

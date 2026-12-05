@@ -2,7 +2,7 @@ import { LuquError, select, withSession } from '@luqu/runtime';
 import type { Capabilities, Environment } from '@luqu/runtime';
 import { Data, Effect, Exit, Result, Scope } from 'effect';
 import type { SessionOutputs } from './bindings';
-import type { Bindings, Host, Names, Scope as PublicScope } from './bindings';
+import type { Bindings, Host, Names, SessionScope } from './bindings';
 import { runIntrospection } from './introspect';
 import type { IntrospectOptions, IntrospectResult } from './introspect';
 import type { SchemaSource } from '@luqu/runtime';
@@ -122,11 +122,10 @@ async function runAcquire(
 }
 
 interface Attachable<B extends Bindings> {
-  scope(
-    kind: 'session',
+  session(
     names: readonly Names<B>[],
     options: { readonly outputs: SessionOutputs },
-  ): Promise<PublicScope<B, Names<B>>>;
+  ): Promise<SessionScope<B, Names<B>>>;
 }
 
 export async function openScopes<B extends Bindings>(
@@ -144,7 +143,7 @@ export async function openScopes<B extends Bindings>(
               'missing_resource',
               'Run these tests with `luqu test`: it acquires the project resources',
             );
-          return lq.scope('session', names, { outputs: current });
+          return lq.session(names, { outputs: current });
         },
         catch: (error) => error,
       }),
@@ -155,7 +154,7 @@ export async function openScopes<B extends Bindings>(
   const result = await Effect.runPromise(
     Effect.result(
       Effect.tryPromise({
-        try: () => session.scope('suite', names),
+        try: () => session.suite(names),
         catch: (error) => error,
       }).pipe(
         Effect.onError(() =>

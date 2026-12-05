@@ -38,7 +38,7 @@ export default luqu
 | `value(name, factory, options)`    | Declares a value built in the test process. `options.scope` is `'session' \| 'suite' \| 'test'`; `options.needs` lists the bindings the factory receives.    |
 | `with(overrides)`                  | Returns a child that explicitly redefines names (for another environment or a suite). The parent is unchanged.                                               |
 | `start(names, options?)`           | Acquires the named bindings and their transitive prerequisites and returns typed handles; `await using` releases them in reverse order.                      |
-| `scope(kind)`                      | Opens a scope (below). It is the only thing a test-runner integration needs.                                                                                 |
+| `session(names)`                   | Opens the session scope (below); `suite(names)` and `test(names)` open the shorter ones inside it. It is all a test-runner integration needs.                |
 
 The type of each step accumulates the bindings (`Luqu<{ db: …; api: … }>`), so `start(['api', 'db'])` returns exactly those handles, an unknown name does not compile, and `ref(db, 'urll')` does not compile either.
 
@@ -64,10 +64,11 @@ The core never imports a test runner. A runner integration opens scopes at the r
 ```ts
 // integration sketch
 beforeAll(async () => {
-  suite = await lq.scope('suite');
+  session = await lq.session(names);
+  suite = await session.suite(names);
 });
 afterAll(() => suite.close());
-// per test:  const t = await suite.scope('test', names);  …  await t.close();
+// per test:  const t = await suite.test(names);  …  await t.close();
 ```
 
 - `luqu/vitest` is the first integration (an optional peer; `{ needs: ['api', 'db'] }`). It is rewritten on scopes.
@@ -104,7 +105,7 @@ Step 3 (done): `luqu` is exported by the `luqu` package with `ref`, `handle`, `c
 
 - `bind(name, resource | (handles) => resource)` declares a resource; `bind(name, factory, { scope, needs })` declares a value of scope `session`, `suite` or `test`. A value may only need bindings that live at least as long as it does (checked in the types and again at composition time). Resource factories are evaluated for every resource when a scope opens, so they must be pure descriptions.
 - `with(overrides, { use })` redefines bindings by name (and capabilities); the overriding value is not required to have the same outputs in the types, and `plan` reports a missing output naming the binding.
-- `start(names)` acquires the names and what they need, opens the three scopes at once and releases in reverse order on `await using`. `scope('session', names)` returns a scope with `values`, `scope('suite' | 'test', names)` and `close()`; a child builds only the values of its own kind and refuses bindings that an enclosing scope did not open. Closing a scope closes its open children first.
+- `start(names)` acquires the names and what they need, opens the three scopes at once and releases in reverse order on `await using`. `session(names)` returns a scope with `values`, `suite(names)`, `test(names)` and `close()` (a suite scope offers `test(names)`, a test scope nothing); a child builds only the values of its own kind and refuses bindings that an enclosing scope did not open. Closing a scope closes its open children first.
 - A duplicate name or capability is a composition error at runtime; the types do not reject it. A failure of a service after `start` returned is reported when the scope is disposed.
 - `await using` needs TypeScript 5.2 or later and a `lib` that includes `esnext.disposable`; the workspace `tsconfig.base.json` now declares it.
 - Type cost, measured with chains of a resource and a value per step: 61 bindings add about 0.13 s to a check, 121 about 0.35 s. Not a blocker.
@@ -117,7 +118,7 @@ Refinements made before any user depended on the API:
 
 Step 4 (done): `luqu/vitest` exports the runner value `vitest`, used as `lq.test(vitest)`, and `luqu test` runs a config whose default export is a `luqu` project.
 
-- `luqu test` calls `lq.host()`: it acquires every resource once, in its main process, and passes `host.outputs` (plain strings) to Vitest with `provide`. Each worker re-imports the config and attaches with `lq.scope('session', names, { outputs })`: nothing is started or released there, and `session` values are built in the worker. A file opens one `suite` scope; each test opens a `test` scope with the bindings of its `use` and closes it when it ends.
+- `luqu test` calls `lq.host()`: it acquires every resource once, in its main process, and passes `host.outputs` (plain strings) to Vitest with `provide`. Each worker re-imports the config and attaches with `lq.session(names, { outputs })`: nothing is started or released there, and `session` values are built in the worker. A file opens one `suite` scope; each test opens a `test` scope with the bindings of its `use` and closes it when it ends.
 - `test(name, { needs: [...] }, fn)`: `fn` receives the bindings, typed, as its only argument (Vitest reads the parameters of a test that uses fixtures, so the context cannot be merged in); `expect` and `onTestFinished` are imported from `vitest`. `skip` and `only` work as in Vitest. Concurrent tests are not offered. Plain Vitest, without `luqu test`, fails with a message that says so.
 - `luqu generate` has nothing to do for a `luqu` project and says so. The legacy project config (`defineTestConfig`) is unchanged.
 - `bind(name, service, { contract })` attaches a contract to a service: the test receives `{ url, client }`, with `client` an `@luqu/http` client typed by the contract (the compiler checks operations and inputs; responses are validated). It is built in the process that runs the test, with a dynamic `import('@luqu/http')` so importing `luqu` does not load the adapter. The contract is written or imported by the user; Luqu does not derive it from the service.

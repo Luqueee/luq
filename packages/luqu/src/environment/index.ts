@@ -7,6 +7,8 @@ export type {
   Names,
   ResourceBinding,
   Scope,
+  SessionScope,
+  SuiteScope,
   ScopeKind,
   SessionOutputs,
   Selected,

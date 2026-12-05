@@ -140,7 +140,7 @@ export type NoBindings = { readonly [none]: never };
 /**
  * One open level of a run. Closing it releases what it opened, in reverse order.
  *
- * @remarks `AsyncDisposable`: `await using scope = await lq.scope('session', [...])` closes it for you.
+ * @remarks `AsyncDisposable`: `await using scope = await lq.session([...])` closes it for you.
  */
 export interface Scope<B extends Bindings, N extends string> extends AsyncDisposable {
   /** Which level this is. */
@@ -148,24 +148,49 @@ export interface Scope<B extends Bindings, N extends string> extends AsyncDispos
   /** The requested bindings that exist at this level or an enclosing one. */
   readonly values: Selected<B, N>;
   /**
-   * Opens a shorter-lived scope inside this one. It builds only the values of its own kind and
-   * reuses everything an enclosing scope opened.
-   *
-   * @param kind - `suite` or `test`; it must be shorter-lived than this scope.
-   * @param names - The bindings wanted; their resources must have been acquired by the session.
-   * @throws If a binding of a longer-lived scope was not opened by an enclosing scope.
-   * @example
-   * ```ts
-   * const test = await suite.scope('test', ['user']);
-   * ```
-   */
-  scope<const M extends readonly Names<B>[]>(
-    kind: 'suite' | 'test',
-    names: M,
-  ): Promise<Scope<B, M[number]>>;
-  /**
    * Closes the open scopes inside this one, then releases what this one opened, in reverse order.
    * Calling it again returns the same result. If several cleanups fail, the errors are aggregated.
    */
   close(): Promise<void>;
+}
+
+/** The longest-lived scope, opened with `Luqu.session`: one per run. */
+export interface SessionScope<B extends Bindings, N extends string> extends Scope<B, N> {
+  /**
+   * Opens the scope of one test file inside this session. It builds only the `suite` values and
+   * reuses what the session opened.
+   *
+   * @param names - The bindings wanted; their resources must have been acquired by the session.
+   * @returns The suite scope; close it (or `await using`) when the file ends.
+   * @throws If a binding of a longer-lived scope was not opened by the session.
+   * @example
+   * ```ts
+   * const suite = await session.suite(['db', 'users']);
+   * ```
+   */
+  suite<const M extends readonly Names<B>[]>(names: M): Promise<SuiteScope<B, M[number]>>;
+  /**
+   * Opens the scope of one test directly inside this session; every `test` value is built fresh.
+   *
+   * @param names - The bindings wanted.
+   * @returns The test scope; close it when the test ends.
+   * @throws Like {@link SessionScope.suite}.
+   */
+  test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
+}
+
+/** The scope of one test file, opened with `SessionScope.suite`. */
+export interface SuiteScope<B extends Bindings, N extends string> extends Scope<B, N> {
+  /**
+   * Opens the scope of one test: every `test` value is built fresh and released with it.
+   *
+   * @param names - The bindings wanted; their resources must have been acquired by the session.
+   * @returns The test scope; close it (or `await using`) when the test ends.
+   * @throws If a binding of a longer-lived scope was not opened by an enclosing scope.
+   * @example
+   * ```ts
+   * const test = await suite.test(['user']);
+   * ```
+   */
+  test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
 }

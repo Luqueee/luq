@@ -78,7 +78,7 @@ function isLuqu(value: unknown): value is Luqu<Bindings> {
   return (
     typeof value === 'object' &&
     value !== null &&
-    ['use', 'bind', 'with', 'start', 'scope', 'host'].every(
+    ['use', 'bind', 'with', 'start', 'session', 'host'].every(
       (method) => method in value && typeof Reflect.get(value, method) === 'function',
     )
   );

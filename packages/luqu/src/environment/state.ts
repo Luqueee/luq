@@ -1,10 +1,10 @@
 import { handle, LuquError } from '@luqu/runtime';
 import type {
   Capabilities,
-  ContainerPlugin,
   Environment,
   Handle,
   Importer,
+  Plugin,
   Ref,
   Resource,
 } from '@luqu/runtime';
@@ -179,7 +179,7 @@ export function closure(state: State, names: readonly string[]): Closure {
  * Registers a container plugin, or binds every resource of an importer under its own name; a
  * capability or a name that is already registered is an error.
  */
-export function withSource(state: State, source: ContainerPlugin | Importer): State {
+export function withSource(state: State, source: Plugin | Importer): State {
   if (!('resources' in source)) {
     const { capabilities } = state;
     if (Object.hasOwn(capabilities, source.capability))
@@ -187,7 +187,7 @@ export function withSource(state: State, source: ContainerPlugin | Importer): St
         'capability_registered',
         `Capability "${source.capability}" is already registered in this scope`,
       );
-    return { ...state, capabilities: { ...capabilities, containers: source } };
+    return { ...state, capabilities: { ...capabilities, [source.capability]: source } };
   }
   const importer = source;
   const entries = new Map(state.entries);

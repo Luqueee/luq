@@ -6,8 +6,13 @@ import type {
   CommandOptions,
   GeneratedProject,
 } from 'luqu/cli';
-import type { LuquError, Ready } from '@luqu/runtime';
-import type { LuquError as FacadeLuquError } from 'luqu';
+import type { LuquError, Plugin, Ready } from '@luqu/runtime';
+import type {
+  LuquError as FacadeLuquError,
+  Plugin as FacadePlugin,
+  SessionScope,
+  SuiteScope,
+} from 'luqu';
 import type {
   compose,
   renderInfra,
@@ -44,3 +49,4 @@ export const composeImporter: Same<
 > = true;
 
 export type ErrorExports = [typeof LuquError, typeof FacadeLuquError, Ready];
+export type ScopeExports = [SessionScope<{}, never>, SuiteScope<{}, never>, FacadePlugin, Plugin];
