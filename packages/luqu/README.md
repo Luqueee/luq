@@ -31,7 +31,7 @@ Commit generated contracts and OpenAPI documents, but not `.luqu/*/source-*.json
 discovery caches. OpenAPI output requires a source and never overwrites a
 hand-written file.
 
-Use `lq.test(vitest)` from `luqu/vitest` to declare tests, then run `luqu test`.
+Use `lq.test(vitest)` from `luqu/vitest` to declare tests, then run `luqu test`; pass file paths or name filters (`luqu test checkout.test.ts`) to run only those.
 Services start once per session and must print `LUQU_READY http://127.0.0.1:<port>`
 on stdout. Luqu does not own arbitrary process descendants.
 

@@ -13,6 +13,8 @@ export interface CommandOptions {
     readonly project?: string;
     /** Test runner for a `luqu` project (`luqu test`): `vitest` (default) or `node:test`. */
     readonly runner?: 'vitest' | 'node:test';
+    /** Test files or name filters to run (`luqu test <file>...`); defaults to every test file. */
+    readonly files?: readonly string[];
     readonly signal?: AbortSignal;
 }
 

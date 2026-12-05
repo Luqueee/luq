@@ -151,7 +151,12 @@ function testCase(context: Context, spec: ExternalCase): void {
     execute(
       container,
       '/work/case',
-      ['bun', '/work/packages/luqu/dist/cli/bin.js', 'test'],
+      [
+        'bun',
+        '/work/packages/luqu/dist/cli/bin.js',
+        'test',
+        `${id.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}.test.ts`,
+      ],
       300_000,
     );
   }
