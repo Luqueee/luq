@@ -32,7 +32,7 @@ export function docker(options: DockerOptions = {}): ContainerPlugin {
   const runtime = transport(options);
   return {
     capability: 'containers',
-    run: (spec, signal) => runtime.run(spec, signal),
+    run: (spec, abort) => runtime.run(spec, abort),
     listByLabel: (label) => runtime.listByLabel(label),
   };
 }

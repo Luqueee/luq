@@ -85,7 +85,7 @@ beforeEach(() => {
 });
 
 it('binds random and pinned ports on loopback and passes configuration', async () => {
-  const container = await runtime.run(spec, new AbortController().signal);
+  const container = await runtime.run(spec, { signal: new AbortController().signal });
   expect(state.bindings).toEqual({
     '80/tcp': [{ HostIp: '127.0.0.1', HostPort: '0' }],
     '81/tcp': [{ HostIp: '127.0.0.1', HostPort: '23456' }],
@@ -100,14 +100,14 @@ it('binds random and pinned ports on loopback and passes configuration', async (
 it('cleans up after abort during start', async () => {
   const controller = new AbortController();
   state.abort = () => controller.abort(new Error('aborted'));
-  await expect(runtime.run(spec, controller.signal)).rejects.toThrow('aborted');
+  await expect(runtime.run(spec, { signal: controller.signal })).rejects.toThrow('aborted');
   expect(state.removed).toBe(true);
 });
 
 it('cleans up failed starts and reports pinned ports without env values', async () => {
   state.fail = true;
   const error = await runtime
-    .run(spec, new AbortController().signal)
+    .run(spec, { signal: new AbortController().signal })
     .catch((cause: unknown) => cause);
   expect(error).toBeInstanceOf(Error);
   if (!(error instanceof Error)) throw new Error('Expected an error');

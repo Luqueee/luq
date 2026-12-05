@@ -135,12 +135,12 @@ export interface SchemaSource {
    * Reads the schema of the running resource.
    *
    * @param outputs - The outputs of the acquired resource, such as `url`.
-   * @param signal - Aborts when the run is cancelled.
+   * @param options - `signal` aborts when the run is cancelled.
    * @returns The tables with their columns and primary keys.
    */
   introspect(
     outputs: Readonly<Record<string, string>>,
-    signal: AbortSignal,
+    options: { readonly signal: AbortSignal },
   ): Promise<DatabaseSchema>;
   /**
    * Opens read access to the running resource, typed by its generated schema; see `Luqu.bind` with `schema`.

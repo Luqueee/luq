@@ -58,14 +58,18 @@ export interface RunningContainer {
     /** Container port to the host port it was published on. */
     readonly ports: Readonly<Record<number, number>>;
     /** Runs a command inside the container and waits for it. */
-    exec(command: readonly string[], signal: AbortSignal): Promise<{
+    exec(command: readonly string[], options: {
+        readonly signal: AbortSignal;
+    }): Promise<{
         exitCode: number;
         stdout: string;
     }>;
     /** Everything the container wrote to stdout and stderr so far. */
     logs(): Promise<string>;
     /** Stops and removes the container. Removing a container that is already gone succeeds. */
-    remove(signal: AbortSignal): Promise<void>;
+    remove(options: {
+        readonly signal: AbortSignal;
+    }): Promise<void>;
 }
 
 /** The port every container platform implements; resources only ever see this. */
@@ -74,11 +78,13 @@ export interface ContainerRuntime {
      * Pulls the image if needed, then creates and starts a container.
      *
      * @param spec - What to run.
-     * @param signal - Aborting it cancels the start and removes whatever was created.
+     * @param options - `signal`: aborting it cancels the start and removes whatever was created.
      * @returns The running container.
      * @throws If the container cannot be started; the container is removed first.
      */
-    run(spec: ContainerSpec, signal: AbortSignal): Promise<RunningContainer>;
+    run(spec: ContainerSpec, options: {
+        readonly signal: AbortSignal;
+    }): Promise<RunningContainer>;
     /** Lists container IDs matching the exact label, including stopped containers. */
     listByLabel(label: {
         readonly key: string;
@@ -391,9 +397,13 @@ export interface Lease<Outputs extends Record<string, string>> {
     /** Rejects if the resource dies after `acquire`; the session then aborts and releases everything. */
     readonly failed?: Promise<never>;
     /** Resolves when the resource accepts work; rejects if it does not become ready in time. */
-    ready(signal: AbortSignal): Promise<void>;
+    ready(options: {
+        readonly signal: AbortSignal;
+    }): Promise<void>;
     /** Stops and removes what `acquire` created. Called once, in reverse acquisition order. */
-    release(signal: AbortSignal): Promise<void>;
+    release(options: {
+        readonly signal: AbortSignal;
+    }): Promise<void>;
 }
 
 /**
@@ -618,10 +628,12 @@ export interface SchemaSource {
      * Reads the schema of the running resource.
      *
      * @param outputs - The outputs of the acquired resource, such as `url`.
-     * @param signal - Aborts when the run is cancelled.
+     * @param options - `signal` aborts when the run is cancelled.
      * @returns The tables with their columns and primary keys.
      */
-    introspect(outputs: Readonly<Record<string, string>>, signal: AbortSignal): Promise<DatabaseSchema>;
+    introspect(outputs: Readonly<Record<string, string>>, options: {
+        readonly signal: AbortSignal;
+    }): Promise<DatabaseSchema>;
     /**
      * Opens read access to the running resource, typed by its generated schema; see `Luqu.bind` with `schema`.
      *

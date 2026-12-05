@@ -5,6 +5,7 @@ import { LuquError, refTarget } from '../resources';
 import type { Capabilities, Environment, Lease, Resource } from '../resources';
 import { ResourceError } from './errors';
 import type { Session, SessionOptions } from './model';
+import { race } from './race';
 
 type Outputs = Record<string, string>;
 
@@ -28,24 +29,6 @@ function resolvedInputs(state: State, resource: Resource): Outputs {
   return inputs;
 }
 
-function race<T>(promises: readonly Promise<T>[], signal: AbortSignal) {
-  const cancelled = Effect.callback<never, unknown>((resume) => {
-    if (signal.aborted) {
-      resume(Effect.fail(signal.reason));
-      return Effect.void;
-    }
-    const abort = () => resume(Effect.fail(signal.reason));
-    signal.addEventListener('abort', abort, { once: true });
-    return Effect.sync(() => signal.removeEventListener('abort', abort));
-  });
-  return Effect.raceAllFirst([
-    ...promises.map((promise) =>
-      Effect.tryPromise({ try: () => promise, catch: (error) => error }),
-    ),
-    cancelled,
-  ]);
-}
-
 interface State {
   readonly environment: Environment;
   readonly ids: Map<object, string>;
@@ -64,7 +47,8 @@ interface State {
 function releaseLease(id: string, resource: Resource, lease: Lease<Outputs>, state: State) {
   if (resource.provider.ownership === 'borrowed') return Effect.void;
   return Effect.tryPromise({
-    try: () => lease.release(state.cleanupSignal ?? AbortSignal.timeout(state.cleanupTimeoutMs)),
+    try: () =>
+      lease.release({ signal: state.cleanupSignal ?? AbortSignal.timeout(state.cleanupTimeoutMs) }),
     catch: (cause) => new ResourceFailure({ id, phase: 'release', cause }),
   }).pipe(
     Effect.catch((error) =>
@@ -84,7 +68,7 @@ function waitReady(id: string, state: State, lease: Lease<Outputs>) {
         throw error;
       }),
     );
-  return race([lease.ready(state.signal), ...state.failures], state.signal).pipe(
+  return race([lease.ready({ signal: state.signal }), ...state.failures], state.signal).pipe(
     Effect.mapError((cause) =>
       cause instanceof ResourceError || cause instanceof ResourceFailure
         ? cause

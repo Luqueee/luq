@@ -45,12 +45,12 @@ export interface RunningContainer {
   /** Runs a command inside the container and waits for it. */
   exec(
     command: readonly string[],
-    signal: AbortSignal,
+    options: { readonly signal: AbortSignal },
   ): Promise<{ exitCode: number; stdout: string }>;
   /** Everything the container wrote to stdout and stderr so far. */
   logs(): Promise<string>;
   /** Stops and removes the container. Removing a container that is already gone succeeds. */
-  remove(signal: AbortSignal): Promise<void>;
+  remove(options: { readonly signal: AbortSignal }): Promise<void>;
 }
 
 /** The port every container platform implements; resources only ever see this. */
@@ -59,11 +59,11 @@ export interface ContainerRuntime {
    * Pulls the image if needed, then creates and starts a container.
    *
    * @param spec - What to run.
-   * @param signal - Aborting it cancels the start and removes whatever was created.
+   * @param options - `signal`: aborting it cancels the start and removes whatever was created.
    * @returns The running container.
    * @throws If the container cannot be started; the container is removed first.
    */
-  run(spec: ContainerSpec, signal: AbortSignal): Promise<RunningContainer>;
+  run(spec: ContainerSpec, options: { readonly signal: AbortSignal }): Promise<RunningContainer>;
   /** Lists container IDs matching the exact label, including stopped containers. */
   listByLabel(label: { readonly key: string; readonly value: string }): Promise<readonly string[]>;
 }

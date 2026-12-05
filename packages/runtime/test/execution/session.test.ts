@@ -46,7 +46,7 @@ function resource(
             events.push(`ready:${id}`);
             await options.ready?.();
           },
-          async release(signal) {
+          async release({ signal }) {
             events.push(`release:${id}`);
             await options.release?.(signal);
           },

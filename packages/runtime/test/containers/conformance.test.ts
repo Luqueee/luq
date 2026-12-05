@@ -9,7 +9,7 @@ function fake(
 ): ContainerRuntime {
   const containers = new Map<string, string>();
   return {
-    async run(spec, signal) {
+    async run(spec, { signal }) {
       if (spec.pull === 'never') throw new Error(`Image ${spec.image} is missing`);
       const id = 'container';
       const label = spec.labels['luqu.conformance'] ?? '';

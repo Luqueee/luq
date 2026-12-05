@@ -61,14 +61,14 @@ describe('Docker CLI runtime', () => {
         env: { KEY: '$(touch bad)' },
         command: ['arg; echo bad'],
       },
-      signal,
+      { signal },
     );
     expect(container.host).toBe('127.0.0.1');
     expect(container.ports[80]).toBe(49153);
-    expect(await container.exec(['false'], signal)).toEqual({ exitCode: 7, stdout: 'hello' });
+    expect(await container.exec(['false'], { signal })).toEqual({ exitCode: 7, stdout: 'hello' });
     expect(await container.logs()).toBe('logs\n');
-    await container.remove(signal);
-    await container.remove(signal);
+    await container.remove({ signal });
+    await container.remove({ signal });
     const calls = await fake.calls();
     expect(calls[0]?.slice(0, 4)).toEqual(['run', '-d', '--pull=missing', '--name']);
     expect(calls[0]?.slice(5)).toEqual([
@@ -99,18 +99,24 @@ describe('Docker CLI runtime', () => {
     const signal = new AbortController().signal;
     await runtime.run(
       { image: 'image', labels: {}, ports: [80, 81], hostPorts: { 80: 12345 } },
-      signal,
+      { signal },
     );
     expect((await fake.calls())[0]).toEqual(
       expect.arrayContaining(['127.0.0.1:12345:80', '127.0.0.1::81']),
     );
     for (const host of [0, 65536, 1.5]) {
       await expect(
-        runtime.run({ image: 'image', labels: {}, ports: [80], hostPorts: { 80: host } }, signal),
+        runtime.run(
+          { image: 'image', labels: {}, ports: [80], hostPorts: { 80: host } },
+          { signal },
+        ),
       ).rejects.toThrow('Invalid host port');
     }
     await expect(
-      runtime.run({ image: 'image', labels: {}, ports: [80], hostPorts: { 81: 12345 } }, signal),
+      runtime.run(
+        { image: 'image', labels: {}, ports: [80], hostPorts: { 81: 12345 } },
+        { signal },
+      ),
     ).rejects.toThrow('unpublished');
   });
 
@@ -119,7 +125,7 @@ describe('Docker CLI runtime', () => {
     await expect(
       createCliRuntime({ binary: fake.binary }).run(
         { image: 'image', labels: {}, ports: [80], hostPorts: { 80: 12345 } },
-        new AbortController().signal,
+        { signal: new AbortController().signal },
       ),
     ).rejects.toThrow('12345');
   });
@@ -130,7 +136,7 @@ describe('Docker CLI runtime', () => {
     const reason = new Error('cancelled');
     const pending = createCliRuntime({ binary: fake.binary }).run(
       { image: 'image', ports: [], labels: { owner: 'test' } },
-      controller.signal,
+      { signal: controller.signal },
     );
     controller.abort(reason);
     await expect(pending).rejects.toBe(reason);

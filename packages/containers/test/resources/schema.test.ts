@@ -16,7 +16,7 @@ const base = {
 it('only adds schema when introspection is supported', async () => {
   expect(defineContainerResource(base)()).not.toHaveProperty('schema');
   const schema = defineContainerResource({ ...base, introspect })().schema;
-  expect(await schema?.introspect({}, new AbortController().signal)).toEqual({});
+  expect(await schema?.introspect({}, { signal: new AbortController().signal })).toEqual({});
   const command = ['migrate', 'up'];
   expect(postgres({ migrate: command }).schema?.migrate).toEqual(command);
   expect(postgres().schema).not.toHaveProperty('migrate');

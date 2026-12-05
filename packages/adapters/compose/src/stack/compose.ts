@@ -43,7 +43,7 @@ async function acquire(
   try {
     const running = await shared.running;
     const values = await outputs(topology, running, service.name, context.signal);
-    return { outputs: values, ready: (signal) => ready(service, values, signal), release };
+    return { outputs: values, ready: ({ signal }) => ready(service, values, signal), release };
   } catch (error) {
     await releaseAfterFailure(release, error, service.name);
     throw error;

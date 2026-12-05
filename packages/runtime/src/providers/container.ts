@@ -54,7 +54,7 @@ function lease(
   const ready: Ready = details.options.ready ?? { type: 'tcp' };
   const attempt = async (signal: AbortSignal) => {
     if (ready.type === 'exec') {
-      const result = await running.exec(ready.command, signal);
+      const result = await running.exec(ready.command, { signal });
       return result.exitCode === 0 || `exec ${ready.command[0] ?? ''} exited ${result.exitCode}`;
     }
     if (!address) return `${ready.type} probe needs a published port`;
@@ -65,7 +65,7 @@ function lease(
   };
   const result: Lease<Record<string, string>> = {
     outputs,
-    async ready(signal) {
+    async ready({ signal }) {
       const program = waitUntil(attempt, {
         what: `"${details.name}"`,
         probe: ready.type,
@@ -79,8 +79,8 @@ function lease(
       );
       if (Result.isFailure(outcome)) throw outcome.failure;
     },
-    async release(signal) {
-      await running.remove(signal);
+    async release({ signal }) {
+      await running.remove({ signal });
     },
   };
   return result;
@@ -119,12 +119,12 @@ function startContainer(
   const program = Effect.scoped(
     Effect.gen(function* () {
       const running = yield* Effect.acquireRelease(
-        Effect.tryPromise({ try: () => runtime.run(spec, signal), catch: (error) => error }),
+        Effect.tryPromise({ try: () => runtime.run(spec, { signal }), catch: (error) => error }),
         (container) =>
           transferred
             ? Effect.void
             : Effect.tryPromise({
-                try: () => container.remove(AbortSignal.timeout(30_000)),
+                try: () => container.remove({ signal: AbortSignal.timeout(30_000) }),
                 catch: (error) => error,
               }).pipe(
                 Effect.catch((cause) =>

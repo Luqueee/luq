@@ -68,7 +68,7 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
   /** Reads the schema from the acquired resource outputs. */
   introspect?(
     outputs: Readonly<Record<string, string>>,
-    signal: AbortSignal,
+    options: { readonly signal: AbortSignal },
   ): Promise<DatabaseSchema>;
   /**
    * Opens typed read access to the acquired resource.

@@ -31,13 +31,13 @@ describe('API runtime', () => {
     vi.mocked(client.imageExists).mockResolvedValue(exists);
     const runtime = createRuntime(async () => client);
     const signal = new AbortController().signal;
-    const result = await runtime.run(spec, signal);
+    const result = await runtime.run(spec, { signal });
     expect(client.pull).toHaveBeenCalledTimes(exists ? 0 : 1);
     expect(client.create).toHaveBeenCalledWith(spec, expect.stringMatching(/^luqu-/));
     expect(result.ports).toEqual({ 80: 12345 });
-    expect(await result.exec(['true'], signal)).toEqual({ exitCode: 7, stdout: 'hello' });
+    expect(await result.exec(['true'], { signal })).toEqual({ exitCode: 7, stdout: 'hello' });
     expect(await result.logs()).toBe('logs');
-    await result.remove(signal);
+    await result.remove({ signal });
     expect(await runtime.listByLabel({ key: 'app', value: 'test' })).toEqual(['id']);
   });
 
@@ -45,10 +45,10 @@ describe('API runtime', () => {
     const client = fake();
     const runtime = createRuntime(async () => client);
     const signal = new AbortController().signal;
-    await runtime.run({ ...spec, pull: 'always' }, signal);
+    await runtime.run({ ...spec, pull: 'always' }, { signal });
     expect(client.pull).toHaveBeenCalledTimes(1);
     vi.mocked(client.imageExists).mockResolvedValue(false);
-    await expect(runtime.run({ ...spec, pull: 'never' }, signal)).rejects.toThrow(spec.image);
+    await expect(runtime.run({ ...spec, pull: 'never' }, { signal })).rejects.toThrow(spec.image);
     expect(client.pull).toHaveBeenCalledTimes(1);
   });
 
@@ -59,9 +59,9 @@ describe('API runtime', () => {
       controller.abort(new Error('aborted'));
       return 'id';
     });
-    await expect(createRuntime(async () => client).run(spec, controller.signal)).rejects.toThrow(
-      'aborted',
-    );
+    await expect(
+      createRuntime(async () => client).run(spec, { signal: controller.signal }),
+    ).rejects.toThrow('aborted');
     expect(client.remove).toHaveBeenCalledWith('id');
     expect(client.start).not.toHaveBeenCalled();
   });
@@ -79,7 +79,7 @@ describe('API runtime', () => {
           }),
       );
     });
-    const pending = createRuntime(async () => client).run(spec, controller.signal);
+    const pending = createRuntime(async () => client).run(spec, { signal: controller.signal });
     await started;
     controller.abort(new Error('aborted'));
     expect(client.remove).not.toHaveBeenCalled();
@@ -92,7 +92,9 @@ describe('API runtime', () => {
   it('cleans up by name after create failure without exposing environment', async () => {
     const client = fake();
     vi.mocked(client.create).mockRejectedValue(new Error('secret-password'));
-    const result = createRuntime(async () => client).run(spec, new AbortController().signal);
+    const result = createRuntime(async () => client).run(spec, {
+      signal: new AbortController().signal,
+    });
     await expect(result).rejects.toMatchObject({ message: 'Docker run failed for image image' });
     expect(client.remove).toHaveBeenCalledWith(expect.stringMatching(/^luqu-/));
   });
@@ -105,9 +107,9 @@ describe('API runtime', () => {
       controller.abort(new Error('aborted'));
       controller.signal.throwIfAborted();
     });
-    await expect(createRuntime(async () => client).run(spec, controller.signal)).rejects.toThrow(
-      'aborted',
-    );
+    await expect(
+      createRuntime(async () => client).run(spec, { signal: controller.signal }),
+    ).rejects.toThrow('aborted');
     expect(client.create).not.toHaveBeenCalled();
   });
 });

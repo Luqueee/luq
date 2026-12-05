@@ -9,14 +9,14 @@ export function abortCheck(runtime: ContainerRuntime, image: string): ContainerC
       const controller = new AbortController();
       const pending = runtime.run(
         { image, labels: { [label.key]: label.value }, ports: [], command: ['sleep', '60'] },
-        controller.signal,
+        { signal: controller.signal },
       );
       controller.abort(new Error('conformance abort'));
       let succeeded = false;
       try {
         const container = await pending;
         succeeded = true;
-        await container.remove(new AbortController().signal);
+        await container.remove({ signal: new AbortController().signal });
       } catch {
         /* expected cancellation */
       }
@@ -36,9 +36,9 @@ export function neverPullCheck(runtime: ContainerRuntime): ContainerConformanceC
       try {
         const container = await runtime.run(
           { image, pull: 'never', ports: [], labels: {} },
-          new AbortController().signal,
+          { signal: new AbortController().signal },
         );
-        await container.remove(new AbortController().signal);
+        await container.remove({ signal: new AbortController().signal });
       } catch (cause) {
         error = cause;
       }

@@ -107,7 +107,7 @@ function introspection(
         );
       yield* migrate(source.migrate, url, target.cwd);
     }
-    const schema = yield* attempt((signal) => source.introspect(outputs, signal));
+    const schema = yield* attempt((signal) => source.introspect(outputs, { signal }));
     const path = join(target.dir, target.name, 'schema.ts');
     const text = renderSchema(target.name, schema);
     const stale = (yield* current(path)) !== text;

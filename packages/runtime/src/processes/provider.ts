@@ -16,7 +16,7 @@ export const processProvider: Provider<ProcessConfig, { url: string }> = {
       failed: child.stopped.then((error) => {
         throw error;
       }),
-      async ready(signal) {
+      async ready({ signal }) {
         const outcome = await Effect.runPromise(
           Effect.result(waitForReady(child, config, context.id)),
           {

@@ -53,8 +53,8 @@ it('shares startup and stops only after the final lease', async () => {
     worker.provider.acquire({}, {}, context),
   ]);
   expect(mocks.start).toHaveBeenCalledTimes(1);
-  await first.release(context.signal);
+  await first.release({ signal: context.signal });
   expect(mocks.stop).not.toHaveBeenCalled();
-  await second.release(context.signal);
+  await second.release({ signal: context.signal });
   expect(mocks.stop).toHaveBeenCalledTimes(1);
 });
