@@ -48,7 +48,7 @@ it('binds path and query values and validates requests and declared statuses', a
         },
       },
     });
-    const clients = bindClients('demo', {
+    const clients = await bindClients('demo', {
       project: 'demo',
       manifest,
       urls: { api: `http://127.0.0.1:${address.port}` },

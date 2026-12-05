@@ -3,6 +3,7 @@ export {
   generateClient,
   generateOpenApi,
   generateProjectClients,
+  generateServiceContract,
   writeGenerated,
 } from './generation';
 export type { GeneratedArtifacts, GeneratedProjectClients } from './generation';

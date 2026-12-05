@@ -7,7 +7,7 @@ import {
 } from './commands';
 
 const usage =
-  'Usage: luqu <generate [--check]|test [--runner=vitest|node:test]|introspect <name> [--check]|compose <name> <file>... [--check]> [project]';
+  'Usage: luqu <generate [name] [--check]|test [--runner=vitest|node:test]|introspect <name> [--check]|compose <name> <file>... [--check]> [project]';
 const runners = ['vitest', 'node:test'] as const;
 const runnerFlag = '--runner=';
 /** What each command accepts: the `--check` flag, the `--runner` flag and how many names. */
@@ -51,11 +51,16 @@ async function generate(options: Parameters<typeof generateProjects>[0], check: 
   if (!check) {
     const generated = await generateProjects(options);
     if (generated.length === 0) console.log('Nothing to generate: this config has no projects');
-    for (const { project: name } of generated)
-      console.log(`Generated .luqu/${name}/clients.json and clients.d.ts`);
+    for (const { project: name, files } of generated)
+      console.log(
+        files.includes(`.luqu/${name}/contract.ts`)
+          ? `Generated .luqu/${name}/contract.ts`
+          : `Generated .luqu/${name}/clients.json and clients.d.ts`,
+      );
     return;
   }
   const checked = await checkProjects(options);
+  if (checked.length === 0) console.log('Nothing to generate: this config has no projects');
   const stale = checked.flatMap(({ stale: files }) => files);
   if (stale.length)
     throw new Error(`Generated files are out of date: ${stale.join(', ')}. Run luqu generate.`);

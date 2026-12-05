@@ -4,6 +4,8 @@ import type { HttpClient } from '@luqu/http';
 import { external, ref, service } from '@luqu/runtime';
 import { expectTypeOf } from 'vitest';
 import { luqu } from '../../src/environment';
+import { generated } from '../../src';
+import type { ServiceSource } from '../../src/config';
 
 const idSchema: StandardSchemaV1<{ readonly id: string }, { readonly id: string }> = {
   '~standard': {
@@ -80,3 +82,23 @@ expectTypeOf(typed.api.client).toEqualTypeOf<HttpClient<typeof users>>();
 void typed.api.client.call('nothing');
 const plain = await lq.start(['api']);
 expectTypeOf(plain.api).not.toHaveProperty('client');
+
+interface GeneratedClient {
+  getUser(input: { path: { id: string } }): Promise<string>;
+}
+const generatedContract = generated<GeneratedClient>({ definitions: {}, operations: [] });
+const source: ServiceSource = {
+  kind: 'express',
+  root: '.',
+  entry: 'app.ts',
+  operation: { id: 'getUser', path: '/users/:id' },
+};
+const generatedProject = luqu.bind('api', external({ url: 'u' }), {
+  contract: generatedContract,
+  source,
+});
+const generatedEnv = await generatedProject.start(['api']);
+expectTypeOf(generatedEnv.api.client).toEqualTypeOf<GeneratedClient>();
+expectTypeOf<keyof typeof generatedEnv.api.client>().toEqualTypeOf<keyof GeneratedClient>();
+const sourceOnly = await luqu.bind('api', external({ url: 'u' }), { source }).start(['api']);
+expectTypeOf(sourceOnly.api).not.toHaveProperty('client');

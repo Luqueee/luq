@@ -569,7 +569,12 @@
       "package": "luqu",
       "path": "packages/luqu/src/client-manifest",
       "entryPoints": ["packages/luqu/src/client-manifest/index.ts"],
-      "allowedModules": ["@luqu/http/client"]
+      "allowedModules": [
+        "@luqu/http/client",
+        "@luqu/http/request",
+        "@luqu/http/response",
+        "@luqu/http/validation"
+      ]
     },
     {
       "id": "luqu/vitest",
@@ -597,7 +602,8 @@
         "@luqu/http/client",
         "@luqu/http/request",
         "@luqu/http/response",
-        "@luqu/http/validation"
+        "@luqu/http/validation",
+        "luqu/client-manifest"
       ]
     },
     {
@@ -849,7 +855,8 @@
         "@luqu/http/request",
         "@luqu/http/response",
         "@luqu/http/validation",
-        "@luqu/contracts/http"
+        "@luqu/contracts/http",
+        "luqu/config"
       ],
       "effectExecution": true
     }

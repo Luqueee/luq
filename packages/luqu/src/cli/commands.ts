@@ -5,7 +5,7 @@ import { compose, renderInfra } from '@luqu/compose';
 import { withEnvironment } from '@luqu/runtime';
 import { startVitest } from 'vitest/node';
 import { projects } from './load';
-import { prepare, staleFiles } from './prepare';
+import { prepare, prepareBinding, staleFiles } from './prepare';
 import type { Bindings, Luqu } from '../environment';
 import type { DecodedProject } from './config-schema';
 import type { AdapterRegistry } from './load';
@@ -43,8 +43,17 @@ async function context(options: CommandOptions) {
 export async function generateProjects(
   options: CommandOptions = {},
 ): Promise<readonly GeneratedProject[]> {
-  const { cwd, entries, registry, signal } = await context(options);
+  const { cwd, entries, registry, signal, luqu } = await context(options);
   const generated: GeneratedProject[] = [];
+  if (luqu) {
+    for (const [name, source] of Object.entries(luqu.sources())) {
+      if (options.project !== undefined && options.project !== name) continue;
+      signal.throwIfAborted();
+      await prepareBinding({ cwd, name, source, registry, signal, write: true });
+      generated.push({ project: name, files: [`.luqu/${name}/contract.ts`] });
+    }
+    return generated;
+  }
   for (const [name, project] of entries) {
     signal.throwIfAborted();
     const { files } = await prepare({ cwd, name, project, registry, signal });
@@ -57,8 +66,17 @@ export async function generateProjects(
 export async function checkProjects(
   options: CommandOptions = {},
 ): Promise<readonly CheckedProject[]> {
-  const { cwd, entries, registry, signal } = await context(options);
+  const { cwd, entries, registry, signal, luqu } = await context(options);
   const checked: CheckedProject[] = [];
+  if (luqu) {
+    for (const [name, source] of Object.entries(luqu.sources())) {
+      if (options.project !== undefined && options.project !== name) continue;
+      signal.throwIfAborted();
+      const stale = await prepareBinding({ cwd, name, source, registry, signal, write: false });
+      checked.push({ project: name, stale: stale ? [`.luqu/${name}/contract.ts`] : [] });
+    }
+    return checked;
+  }
   for (const [name, project] of entries) {
     signal.throwIfAborted();
     checked.push({

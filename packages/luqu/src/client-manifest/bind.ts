@@ -1,4 +1,3 @@
-import { createHttpClient } from '@luqu/http';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 import { decodeManifest } from './schema';
 import type { ManifestOperation, ManifestService } from './schema';
@@ -15,6 +14,17 @@ export interface ProjectSession {
   readonly manifest: string;
   readonly urls: Readonly<Record<string, string>>;
 }
+
+interface ClientInput {
+  readonly path?: unknown;
+  readonly query?: unknown;
+  readonly body?: unknown;
+  readonly headers?: unknown;
+}
+type ManifestClient = Record<
+  string,
+  (input?: ClientInput, signal?: AbortSignal) => Promise<unknown>
+>;
 
 // responseValidators conserva únicamente estados declarados con sus validadores.
 function responseValidators(operation: ManifestOperation, resolve: ResolveValidator) {
@@ -67,13 +77,18 @@ function bindOperation(operation: ManifestOperation, resolve: ResolveValidator) 
 }
 
 // bindService valida el contrato y delega la serialización y el transporte al adaptador HTTP.
-function bindService(baseUrl: string, service: ManifestService) {
+export async function bindService(
+  baseUrl: string,
+  service: ManifestService,
+): Promise<ManifestClient> {
   const resolve = validators(service.definitions);
   const contract = Object.fromEntries(
     service.operations.map((operation) => [operation.id, bindOperation(operation, resolve)]),
   );
   if (Object.keys(contract).length !== service.operations.length)
     throw new Error('Duplicate project client operation');
+  // Load the HTTP adapter only when a client is bound.
+  const { createHttpClient } = await import('@luqu/http');
   const client = createHttpClient({
     baseUrl,
     contract,
@@ -82,29 +97,25 @@ function bindService(baseUrl: string, service: ManifestService) {
   return Object.fromEntries(
     service.operations.map(({ id }) => [
       id,
-      (
-        input?: {
-          readonly path?: unknown;
-          readonly query?: unknown;
-          readonly body?: unknown;
-          readonly headers?: unknown;
-        },
-        signal?: AbortSignal,
-      ) => client.result(id, input, signal ? { signal } : undefined),
+      (input?: ClientInput, signal?: AbortSignal) =>
+        client.result(id, input, signal ? { signal } : undefined),
     ]),
   );
 }
 
 // bindClients vincula los servicios del manifiesto con la sesión activa.
-export function bindClients(name: string, session: ProjectSession) {
+export async function bindClients(name: string, session: ProjectSession) {
   const manifest = decodeManifest(JSON.parse(session.manifest));
   if (session.project !== name || manifest.project !== name)
     throw new Error(`No active Luqu project ${name}`);
   return Object.fromEntries(
-    Object.entries(manifest.services).map(([id, service]) => {
-      const url = Object.hasOwn(session.urls, id) ? session.urls[id] : undefined;
-      if (!url) throw new Error(`No running service ${name}/${id}`);
-      return [id, bindService(url, service)];
-    }),
+    await Promise.all(
+      Object.entries(manifest.services).map(async ([id, service]) => {
+        const url = Object.hasOwn(session.urls, id) ? session.urls[id] : undefined;
+        if (!url) throw new Error(`No running service ${name}/${id}`);
+        const entry: [string, ManifestClient] = [id, await bindService(url, service)];
+        return entry;
+      }),
+    ),
   );
 }
