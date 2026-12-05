@@ -17,4 +17,4 @@ Registers in `openspec/specs/` behavior that already shipped and was never speci
 
 - [x] 1.1 Write delta specs for the three capabilities.
 - [x] 1.2 Validate the change with `openspec validate register-implemented-contracts --strict` and `bun run check:specs`.
-- [ ] 1.3 Review the specs; archiving (which merges the deltas into `openspec/specs/`) waits for that review.
+- [x] 1.3 Review the specs; the maintainer asked to archive after the review.
