@@ -10,7 +10,7 @@ For the public Gin case, run `bun run test:external -- externalGin`. It pins `gi
 
 Go provisioning requires the `golang:1.26.0-bookworm` image, a local Go installation and a pre-populated download cache for Luqu's analyzer dependencies. The runner copies the image's compiler and only analyzer cache entries named by its `go.sum`. It downloads the public project's locked Go modules only from `proxy.golang.org`, rejects changes to its module locks, then disconnects the network before building the analyzer and, for end-to-end cases, the upstream service, generating clients and strict type checking. Generation-only cases never start the service. Go verifies downloaded modules against the locks; no upstream provisioning commands are executed.
 
-Results and generated client hashes are saved under `build/external-results/`. The reported Luqu revision is HEAD; the dirty flag indicates whether the checkout differs from it, including untracked files. Built files are taken from the working tree. Containers have no workspace, credentials or Docker socket mounts; this runner executes public upstream code and is not a security boundary against a container-runtime escape.
+Results and the hash of the generated contract (`.luqu/<name>/contract.ts`) are saved under `build/external-results/`. The reported Luqu revision is HEAD; the dirty flag indicates whether the checkout differs from it, including untracked files. Built files are taken from the working tree. Containers have no workspace, credentials or Docker socket mounts; this runner executes public upstream code and is not a security boundary against a container-runtime escape.
 
 In `result.json`, `generationDurationMs` measures the first explicit `luqu generate` in milliseconds, excluding preparation and tests. It is recorded even if generation fails and is absent if generation was not reached.
 
@@ -18,7 +18,7 @@ In `result.json`, `generationDurationMs` measures the first explicit `luqu gener
 
 Once the manual workflow is on the default branch, open **Actions**, select the external workflow, and choose **Run workflow** and a branch. It runs only on dispatch, in one standard GitHub-hosted Ubuntu job with a 15-minute timeout; it has no scheduled or pull-request trigger. Express, Fiber, Fastify and Gin run as separate steps after preparation, so a failed Express case does not skip the others. The job fails if either case fails.
 
-The run uploads only available `clients.json`, `clients.d.ts`, and `result.json` files from `build/external-results/<case>/<timestamp>-<uuid>/`, including on failure, with one-day retention. Find them under **Artifacts** on the workflow run page; a failure before a file is generated leaves it unavailable. Cancellation need not upload artifacts.
+The run uploads only the available `contract.ts` and `result.json` files from `build/external-results/<case>/<timestamp>-<uuid>/`, including on failure, with one-day retention. Find them under **Artifacts** on the workflow run page; a failure before a file is generated leaves it unavailable. Cancellation need not upload artifacts.
 
 Standard GitHub-hosted compute is free for public repositories; this does not imply unlimited artifact storage. Private repositories have plan-dependent included compute and storage quotas and may incur charges or be limited when those are exhausted. See [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage) and [runner specifications](https://docs.github.com/en/actions/reference/runners/github-hosted-runners).
 

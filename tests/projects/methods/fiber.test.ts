@@ -3,7 +3,6 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import type { LuquConfig } from 'luqu';
 
 const workspace = fileURLToPath(new URL('../../../', import.meta.url));
 const cli = join(workspace, 'packages/luqu/dist/cli/bin.js');
@@ -45,7 +44,7 @@ function run(...args: string[]) {
 }
 
 it('generates typed clients for Fiber GET, PUT and DELETE routes and calls them', () => {
-  const config: LuquConfig = {
+  const config = {
     projects: {
       'methods-fiber': {
         include: ['resource.test.ts'],
@@ -71,15 +70,19 @@ it('generates typed clients for Fiber GET, PUT and DELETE routes and calls them'
       },
     },
   };
-  writeFileSync(
-    join(root, 'luqu.config.ts'),
-    `import { defineTestConfig } from 'luqu';\nexport default defineTestConfig(${JSON.stringify(config)});\n`,
-  );
+  const api = config.projects['methods-fiber'].services.api;
+  const configure = (contract: boolean) =>
+    writeFileSync(
+      join(root, 'luqu.config.ts'),
+      `import { luqu, service } from 'luqu';\n${contract ? "import { contract } from './.luqu/api/contract';" : ''}\nexport default luqu.bind('api', service(${JSON.stringify(api.process)}), { source: ${JSON.stringify(api.source)}${contract ? ', contract' : ''} });\n`,
+    );
+  configure(false);
   const generation = run('generate');
   expect(generation.status, generation.stdout + generation.stderr).toBe(0);
-  const manifest = readFileSync(join(root, '.luqu/methods-fiber/clients.json'), 'utf8');
-  expect(manifest).toContain('"method": "GET"');
-  expect(manifest).toContain('"method": "DELETE"');
+  const manifest = readFileSync(join(root, '.luqu/api/contract.ts'), 'utf8');
+  expect(manifest).toContain('getUser');
+  expect(manifest).toContain('deleteUser');
+  configure(true);
   execFileSync(
     'node',
     [
@@ -96,7 +99,7 @@ it('generates typed clients for Fiber GET, PUT and DELETE routes and calls them'
       'esnext',
       '--types',
       'node',
-      join(root, '.luqu/methods-fiber/clients.d.ts'),
+      join(root, '.luqu/api/contract.ts'),
       join(root, 'resource.test.ts'),
     ],
     { cwd: root, stdio: 'inherit', timeout: 20_000 },

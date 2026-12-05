@@ -14,12 +14,10 @@ import {
   scalarKeys,
   schemaKeys,
   generateOpenApi,
-  generateProjectClients,
   generateServiceContract,
 } from '@luqu/codegen';
-import { defineProject, defineHttpContract as facadeContract, defineTestConfig } from 'luqu';
+import { defineHttpContract as facadeContract } from 'luqu';
 import { checkProjects, generateProjects, testProjects } from 'luqu/cli';
-import { project } from 'luqu/vitest';
 import {
   fiberSourceImporter,
   fiberSourceAdapter,
@@ -45,8 +43,6 @@ import {
   sha256,
   treeDigest,
 } from '@luqu/discovery';
-import { withEnvironment } from '@luqu/runtime';
-import { defineProject as coreProject } from '@luqu/core';
 import { defineHttpContract, assembleHttpContract, ContractAssemblyError } from '@luqu/contracts';
 import { validateHttpOperations } from '@luqu/contracts';
 import {
@@ -57,7 +53,6 @@ import {
   HttpValidationError,
 } from '@luqu/http';
 
-assert.equal(defineProject, coreProject);
 assert.equal(typeof defineSourceAdapter, 'function');
 assert.equal(fiberSourceAdapter.kind, 'fiber');
 assert.equal(ginSourceAdapter.kind, 'gin');
@@ -128,16 +123,7 @@ try {
   const document = `${directory}contract.json`;
   copyFileSync(new URL('./consumer-openapi.json', import.meta.url), document);
   const imported = await importOpenApi(document, { roots: [directory] });
-  const projectClients = await generateProjectClients('checkout', { api: imported });
-  assert.match(projectClients.manifest, /"method": "GET"[\s\S]*"params"/);
-  assert.match(projectClients.declarations, /path: /);
   assert.match(await generateServiceContract('checkout', imported), /generated<Client>/);
-  const config = defineTestConfig({
-    projects: {
-      checkout: { include: ['missing.test.ts'], services: {} },
-    },
-  });
-  assert.deepEqual(config.projects.checkout.include, ['missing.test.ts']);
   await assert.rejects(
     () =>
       fiberSourceImporter.load({
@@ -173,21 +159,6 @@ try {
         operations: [{ id: 'check', path: '/check' }],
       }),
     FastifySourceError,
-  );
-  await assert.rejects(
-    () =>
-      withEnvironment(
-        {
-          api: {
-            cwd: directory,
-            command: ['unused'],
-            ready: { type: 'http', path: '/', timeoutMs: 100 },
-            env: { PEER_URL: { service: 'missing' } },
-          },
-        },
-        async () => project('checkout'),
-      ),
-    /Missing service dependency/,
   );
   assert.equal(imported.protocol, 'http');
   assert.deepEqual(await codegenGenerate(imported), await generateClient(imported));

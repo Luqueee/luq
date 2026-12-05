@@ -23,7 +23,7 @@ async function configure(
     `
     import { appendFileSync } from 'node:fs';
     import { defineSourceAdapter } from '@luqu/discovery';
-    import { defineTestConfig } from 'luqu';
+    import { luqu, service } from 'luqu';
     const adapter = defineSourceAdapter({
       kind: ${JSON.stringify(duplicate ? 'express' : 'fake')}, version: '1',
       decode: (source) => source,
@@ -37,18 +37,16 @@ async function configure(
         } };
       },
     });
-    export default defineTestConfig({ adapters: [adapter], projects: { demo: {
-      include: ['example.test.ts'], services: { api: {
-        source: { kind: ${JSON.stringify(kind)}, custom: 'option' },
-        process: { cwd: '.', command: ['node'], ready: { type: 'http', path: '/', timeoutMs: 1000 } },
-      } },
-    } } });
+    export default Object.assign(luqu.bind('api',
+      service({ command: ['node'], ready: { type: 'http', path: '/', timeoutMs: 1000 } }),
+      { source: { kind: ${JSON.stringify(kind)}, custom: 'option' } },
+    ), { adapters: [adapter] });
   `,
   );
 }
 
 function generate() {
-  return spawnSync(process.execPath, [cli, 'generate', 'demo'], {
+  return spawnSync(process.execPath, [cli, 'generate', 'api'], {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, CI: 'true', NO_COLOR: '1' },
@@ -63,7 +61,7 @@ it('loads a third-party adapter, generates clients and reuses its fingerprint', 
   expect((await readFile(join(root, 'calls'), 'utf8')).trim().split('\n')).toEqual([
     JSON.stringify({ kind: 'fake', custom: 'option' }),
   ]);
-  expect(await readFile(join(root, '.luqu/demo/clients.json'), 'utf8')).toContain('hello');
+  expect(await readFile(join(root, '.luqu/api/contract.ts'), 'utf8')).toContain('hello');
 });
 
 it('does not cache an adapter without a fingerprint', async () => {

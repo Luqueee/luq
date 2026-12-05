@@ -11,7 +11,6 @@
         "@luqu/compose": "workspace:*",
         "@luqu/containers": "workspace:*",
         "@luqu/contracts": "workspace:*",
-        "@luqu/core": "workspace:*",
         "@luqu/discovery": "workspace:*",
         "@luqu/discovery-go": "workspace:*",
         "@luqu/discovery-ts": "workspace:*",
@@ -101,10 +100,6 @@
         "@standard-schema/spec": "1.1.0",
       },
     },
-    "packages/core": {
-      "name": "@luqu/core",
-      "version": "0.0.0",
-    },
     "packages/discovery/core": {
       "name": "@luqu/discovery",
       "version": "0.0.0",
@@ -142,7 +137,6 @@
         "@luqu/codegen": "workspace:*",
         "@luqu/compose": "workspace:*",
         "@luqu/contracts": "workspace:*",
-        "@luqu/core": "workspace:*",
         "@luqu/discovery": "workspace:*",
         "@luqu/discovery-go": "workspace:*",
         "@luqu/discovery-ts": "workspace:*",
@@ -220,8 +214,6 @@
     "@luqu/containers": ["@luqu/containers@workspace:packages/containers"],
 
     "@luqu/contracts": ["@luqu/contracts@workspace:packages/contracts"],
-
-    "@luqu/core": ["@luqu/core@workspace:packages/core"],
 
     "@luqu/discovery": ["@luqu/discovery@workspace:packages/discovery/core"],
 

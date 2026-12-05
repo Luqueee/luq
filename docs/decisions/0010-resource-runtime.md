@@ -127,7 +127,7 @@ interface RunningContainer {
 ## Scope of the first slice
 
 - Scope is one session per `luqu test` project run, as today; `test`/`suite` scopes and per-test isolation (schema or database per test) come with the PostgreSQL resource, not before.
-- `withEnvironment` is rewritten over `withSession` and a process provider; no second runner stays behind and the URL contract for the generated clients is unchanged.
+- `withEnvironment` was rewritten over `withSession` and a process provider, and later retired with the legacy project model (ADR 0012); no second runner stays behind.
 - PostgreSQL, declared queries and the `use: ['api', 'db']` fixtures are the next slice and depend on this one.
 
 ## Deferred

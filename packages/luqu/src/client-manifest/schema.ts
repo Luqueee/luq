@@ -25,17 +25,11 @@ const service = Schema.Struct({
   definitions: Schema.Record(Schema.String, Schema.Json),
   operations: Schema.Array(operation),
 });
-const manifest = Schema.Struct({
-  version: Schema.Literal(1),
-  project: Schema.String,
-  services: Schema.Record(Schema.String, service),
-});
 
 export type HeaderSpec = typeof header.Type;
 export type BodySpec = typeof body.Type;
 export type ManifestOperation = typeof operation.Type;
 export type ManifestService = typeof service.Type;
-export const decodeManifest = Schema.decodeUnknownSync(manifest, { onExcessProperty: 'error' });
 
 const generatedBrand = Symbol('luqu.generated');
 

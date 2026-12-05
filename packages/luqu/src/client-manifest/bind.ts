@@ -1,5 +1,4 @@
 import type { StandardSchemaV1 } from '@standard-schema/spec';
-import { decodeManifest } from './schema';
 import type { ManifestOperation, ManifestService } from './schema';
 import {
   requestBody,
@@ -8,12 +7,6 @@ import {
   validators,
   type ResolveValidator,
 } from './validators';
-
-export interface ProjectSession {
-  readonly project: string;
-  readonly manifest: string;
-  readonly urls: Readonly<Record<string, string>>;
-}
 
 interface ClientInput {
   readonly path?: unknown;
@@ -100,22 +93,5 @@ export async function bindService(
       (input?: ClientInput, signal?: AbortSignal) =>
         client.result(id, input, signal ? { signal } : undefined),
     ]),
-  );
-}
-
-// bindClients vincula los servicios del manifiesto con la sesión activa.
-export async function bindClients(name: string, session: ProjectSession) {
-  const manifest = decodeManifest(JSON.parse(session.manifest));
-  if (session.project !== name || manifest.project !== name)
-    throw new Error(`No active Luqu project ${name}`);
-  return Object.fromEntries(
-    await Promise.all(
-      Object.entries(manifest.services).map(async ([id, service]) => {
-        const url = Object.hasOwn(session.urls, id) ? session.urls[id] : undefined;
-        if (!url) throw new Error(`No running service ${name}/${id}`);
-        const entry: [string, ManifestClient] = [id, await bindService(url, service)];
-        return entry;
-      }),
-    ),
   );
 }

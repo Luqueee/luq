@@ -1,17 +1,18 @@
 import { expect } from 'vitest';
-import { project } from 'luqu/vitest';
+import { vitest } from 'luqu/vitest';
+import lq from './luqu.config';
 
-const { test } = project('externalGin');
+const test = lq.test(vitest);
 const authorization = `Basic ${Buffer.from('foo:bar').toString('base64')}`;
 
-test('reads and writes through the upstream Gin basic example', async ({ clients }) => {
-  const before = await clients.basic.getUser({ path: { name: 'foo' } });
+test('reads and writes through the upstream Gin basic example', { needs: ['basic'] }, async ({ basic }) => {
+  const before = await basic.client.getUser({ path: { name: 'foo' } });
   expect(before).toMatchObject({ status: 200, data: { user: 'foo', status: 'no value' } });
-  const saved = await clients.basic.admin({
+  const saved = await basic.client.admin({
     body: { value: 'bar' },
     headers: { Authorization: authorization },
   });
   expect(saved).toMatchObject({ status: 200, data: { status: 'ok' } });
-  const after = await clients.basic.getUser({ path: { name: 'foo' } });
+  const after = await basic.client.getUser({ path: { name: 'foo' } });
   expect(after).toMatchObject({ status: 200, data: { user: 'foo', value: 'bar' } });
 });

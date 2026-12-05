@@ -1,10 +1,10 @@
-import type { LuquProjects } from 'luqu/vitest';
+import type { Client } from './.luqu/basic/contract';
 
 type Assert<T extends true> = T;
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
   ? true
   : false;
-type Basic = LuquProjects['externalGin']['basic'];
+type Basic = Client;
 type Found = Extract<Awaited<ReturnType<Basic['getUser']>>, { status: 200 }>['data'];
 type Saved = Extract<Awaited<ReturnType<Basic['admin']>>, { status: 200 }>['data'];
 type AdminInput = Parameters<Basic['admin']>[0];

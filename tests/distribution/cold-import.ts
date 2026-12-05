@@ -8,7 +8,7 @@ for (const name of ['@luqu/compiler', '@luqu/web']) {
 const start = performance.now();
 const facade = await import('luqu');
 const elapsedMs = performance.now() - start;
-assert.equal(typeof facade.defineProject, 'function');
+assert.equal(typeof facade.luqu.bind, 'function');
 assert.equal(typeof facade.defineHttpContract, 'function');
 const { heapUsed, rss } = process.memoryUsage();
 console.log(JSON.stringify({ coldImportMs: elapsedMs, heapUsed, rss, node: process.version }));

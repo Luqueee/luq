@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { expect, it } from 'vitest';
-import { bindClients } from '../../src/client-manifest/bind';
+import { bindService } from '../../src/client-manifest/bind';
+import type { ManifestService } from '../../src/client-manifest';
 
 it('binds path and query values and validates requests and declared statuses', async () => {
   const requests: { method: string | undefined; url: string | undefined }[] = [];
@@ -16,7 +17,7 @@ it('binds path and query values and validates requests and declared statuses', a
     const address = server.address();
     if (!address || typeof address === 'string') throw new Error('Missing server address');
     const responses = [{ status: 204 }];
-    const operations = [
+    const operations: ManifestService['operations'] = [
       {
         id: 'get',
         method: 'GET',
@@ -25,7 +26,7 @@ it('binds path and query values and validates requests and declared statuses', a
         query: [{ name: 'tag', required: true, schema: 'schema1' }],
         responses,
       },
-      ...['PUT', 'PATCH'].map((method) => ({
+      ...(['PUT', 'PATCH'] as const).map((method) => ({
         id: method,
         method,
         path: '/users',
@@ -35,25 +36,13 @@ it('binds path and query values and validates requests and declared statuses', a
       { id: 'remove', method: 'DELETE', path: '/users', responses },
       { id: 'unexpected', method: 'GET', path: '/unexpected', responses },
     ];
-    const manifest = JSON.stringify({
-      version: 1,
-      project: 'demo',
-      services: {
-        api: {
-          definitions: {
-            schema0: { type: 'string' },
-            schema1: { type: 'array', items: { type: 'string' } },
-          },
-          operations,
-        },
+    const api = await bindService(`http://127.0.0.1:${address.port}`, {
+      definitions: {
+        schema0: { type: 'string' },
+        schema1: { type: 'array', items: { type: 'string' } },
       },
+      operations,
     });
-    const clients = await bindClients('demo', {
-      project: 'demo',
-      manifest,
-      urls: { api: `http://127.0.0.1:${address.port}` },
-    });
-    const api = clients.api;
     if (!api?.get || !api.PUT || !api.PATCH || !api.remove || !api.unexpected)
       throw new Error('Missing client operations');
     await api.get({ path: { id: 'a/b' }, query: { tag: ['one two', 'x&y'] } });

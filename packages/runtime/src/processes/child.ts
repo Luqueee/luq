@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { Effect, Option } from 'effect';
-import type { ServiceProcess } from './model';
+import type { ProcessConfig } from './model';
 
 export interface OwnedChild {
   readonly process: ChildProcess;
@@ -10,16 +10,10 @@ export interface OwnedChild {
   readonly closed: Promise<void>;
 }
 
-export function spawnService(
-  service: ServiceProcess,
-  urls: Readonly<Record<string, string>>,
-): OwnedChild {
+export function spawnService(service: ProcessConfig): OwnedChild {
   const [command, ...args] = service.command;
   if (!command) throw new Error('Service command must contain an executable');
-  const env = { ...process.env };
-  for (const [key, value] of Object.entries(service.env ?? {})) {
-    env[key] = typeof value === 'string' ? value : urls[value.service];
-  }
+  const env = { ...process.env, ...service.env };
   const child = spawn(command, args, {
     cwd: service.cwd,
     env,

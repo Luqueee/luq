@@ -283,11 +283,11 @@ test('creates a user', async () => {
 
 ```text
 $ luqu generate
-  ✔ api   gin       12 operations   → .luqu/api/clients.d.ts
+  ✔ api   gin       12 operations   → .luqu/api/contract.ts
 $ luqu introspect db
   ✔ db    postgres  8 tables        → .luqu/db/schema.d.ts
 $ luqu generate --check               # in CI
-  ✘ .luqu/api/clients.d.ts is stale: POST /users changed. Run luqu generate.
+  ✘ .luqu/api/contract.ts is stale: POST /users changed. Run luqu generate.
 $ luqu test
   ▶ session luqu-7f3a   db ✔ ready 1.8 s   api ✔ ready 0.4 s
    ✓ creates a user (35 ms)
@@ -495,10 +495,10 @@ Public APIs must expose stable, intentional signatures. Explicit return types fo
 Use type inference from descriptors and schemas, literal-preserving generics, `const` type parameters and `satisfies` where useful. Generic type parameters should be descriptive (`TContract`, `TInput`, `TOutput`, `TServices`); `T`, `A`, `B` are acceptable for small generic algorithms; `A`, `E`, `R` follow Effect semantics when applicable. Avoid overloads or recursive type machinery unless justified by measurable DX. Preserve optionality, nullability and literal unions. Type tests must verify that invalid inputs fail and correct inputs retain precise types. Do not widen to `any` to make inference compile.
 
 ```ts
-export function defineProject<const TServices extends ServiceMap>(
-  services: TServices,
-): Project<TServices> {
-  return createProject(services);
+export function defineHttpContract<const TContract extends HttpContract>(
+  contract: TContract,
+): TContract {
+  return contract;
 }
 ```
 
@@ -742,7 +742,7 @@ Boolean names should describe positive states; avoid double negatives. Use units
 | ------------------------------- | ----------------------------------------------------------------------- |
 | Same feature module             | Relative direct implementation file (`./model`)                         |
 | Another feature in same package | Authorized module entry (`../session`)                                  |
-| Another workspace               | Public package name/subpath (`@luqu/core`)                              |
+| Another workspace               | Public package name/subpath (`@luqu/runtime`)                           |
 | External consumer               | Published package export/subpath only                                   |
 | Public API test                 | Public entry point (explicit test exception for package self-reference) |
 

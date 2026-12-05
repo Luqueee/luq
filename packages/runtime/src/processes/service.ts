@@ -1,6 +1,6 @@
 import type { Ref, Resource } from '../resources';
 import type { Ready } from '../providers';
-import type { ServiceProcess } from './model';
+import type { ProcessConfig } from './model';
 import { processProvider } from './provider';
 
 export interface ServiceOptions {
@@ -32,8 +32,8 @@ export interface ServiceOptions {
  * });
  * ```
  */
-export function service(options: ServiceOptions): Resource<{ url: string }, ServiceProcess> {
-  const config: ServiceProcess = {
+export function service(options: ServiceOptions): Resource<{ url: string }, ProcessConfig> {
+  const config: ProcessConfig = {
     cwd: options.cwd ?? process.cwd(),
     command: options.command,
     ready: options.ready,

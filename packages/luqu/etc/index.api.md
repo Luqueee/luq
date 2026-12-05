@@ -6,11 +6,6 @@
 
 ```text
 import type { ManifestService } from './schema.js';
-export interface ProjectSession {
-    readonly project: string;
-    readonly manifest: string;
-    readonly urls: Readonly<Record<string, string>>;
-}
 interface ClientInput {
     readonly path?: unknown;
     readonly query?: unknown;
@@ -19,17 +14,13 @@ interface ClientInput {
 }
 type ManifestClient = Record<string, (input?: ClientInput, signal?: AbortSignal) => Promise<unknown>>;
 export declare function bindService(baseUrl: string, service: ManifestService): Promise<ManifestClient>;
-export declare function bindClients(name: string, session: ProjectSession): Promise<{
-    [k: string]: ManifestClient;
-}>;
 export {};
 ```
 
 ## dist/client-manifest/index.d.ts
 
 ```text
-export { bindClients, bindService } from './bind.js';
-export type { ProjectSession } from './bind.js';
+export { bindService } from './bind.js';
 export { generated, isGenerated } from './schema.js';
 export type { Generated, ManifestService } from './schema.js';
 ```
@@ -108,44 +99,6 @@ export type HeaderSpec = typeof header.Type;
 export type BodySpec = typeof body.Type;
 export type ManifestOperation = typeof operation.Type;
 export type ManifestService = typeof service.Type;
-export declare const decodeManifest: (input: unknown, options?: import("effect/SchemaAST").ParseOptions) => {
-    readonly version: 1;
-    readonly project: string;
-    readonly services: {
-        readonly [x: string]: {
-            readonly definitions: {
-                readonly [x: string]: Schema.Json;
-            };
-            readonly operations: readonly {
-                readonly path: string;
-                readonly method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-                readonly id: string;
-                readonly responses: readonly {
-                    readonly status: number;
-                    readonly schema?: string;
-                }[];
-                readonly query?: readonly {
-                    readonly name: string;
-                    readonly required: boolean;
-                    readonly schema: string;
-                }[];
-                readonly params?: readonly {
-                    readonly name: string;
-                    readonly schema: string;
-                }[];
-                readonly body?: {
-                    readonly required: boolean;
-                    readonly schema: string;
-                };
-                readonly headers?: readonly {
-                    readonly name: string;
-                    readonly required: boolean;
-                    readonly schema: string;
-                }[];
-            }[];
-        };
-    };
-};
 declare const generatedBrand: unique symbol;
 /** A validated service manifest carrying the generated client type. */
 export interface Generated<Client> {
@@ -169,29 +122,17 @@ export declare function isGenerated(value: unknown): value is Generated<unknown>
 export {};
 ````
 
-## dist/config/define.d.ts
-
-```text
-import type { LuquConfig } from './model.js';
-/** Define the source, process and test files for each named Luqu project. */
-export declare function defineTestConfig(config: LuquConfig): LuquConfig;
-```
-
 ## dist/config/index.d.ts
 
 ```text
-export { defineTestConfig } from './define.js';
-export type { LuquConfig, LuquSources, ConfiguredProject, ServiceSource } from './model.js';
+export type { LuquSources, ServiceSource } from './model.js';
 ```
 
 ## dist/config/model.d.ts
 
 ```text
-import type { PortableHttpContract } from '@luqu/contracts';
-import type { SourceAdapter } from '@luqu/discovery';
 import type { FiberSourceConfig, GinSourceConfig } from '@luqu/discovery-go';
 import type { ExpressSourceConfig, FastifySourceConfig } from '@luqu/discovery-ts';
-import type { ServiceProcess } from '@luqu/runtime';
 export interface LuquSources {
     readonly express: ExpressSourceConfig;
     readonly fastify: FastifySourceConfig;
@@ -203,18 +144,6 @@ export type ServiceSource = {
         readonly kind: K;
     } & LuquSources[K];
 }[keyof LuquSources];
-export interface ConfiguredProject {
-    readonly include: readonly string[];
-    readonly services: Readonly<Record<string, {
-        readonly source: ServiceSource;
-        readonly process: ServiceProcess;
-        readonly openapi?: string;
-    }>>;
-}
-export interface LuquConfig {
-    readonly adapters?: readonly SourceAdapter<PortableHttpContract>[];
-    readonly projects: Readonly<Record<string, ConfiguredProject>>;
-}
 ```
 
 ## dist/environment/bindings.d.ts
@@ -485,6 +414,20 @@ import type { ServiceSource } from '../config/index.js';
 import type { Generated } from './clients/index.js';
 import type { Bindings, ClientBinding, Handles, NoBindings, OutputsOf, Overrides, ResourceBinding, ScopeKind, ValueBinding, ValueOptions, Values } from './bindings.js';
 import type { Running } from './runner.js';
+type SourceOptions = {
+    readonly source?: ServiceSource;
+    readonly openapi?: never;
+} | {
+    readonly source: ServiceSource;
+    readonly openapi?: string;
+};
+export type BindingOptions = SourceOptions & {
+    readonly timeoutMs?: number;
+};
+export type SourceBinding = {
+    readonly source: ServiceSource;
+    readonly openapi?: string;
+};
 /**
  * An immutable project description: capabilities, resources and values, composed by name.
  *
@@ -545,10 +488,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      * luqu.bind('db', postgres()).bind('api', ({ db }) => service({ ..., env: { DB: ref(db, 'url') } }));
      * ```
      */
-    bind<const Name extends string, R extends Resource>(name: Name, definition: R | ((handles: Handles<B>) => R), options?: {
-        readonly timeoutMs?: number;
-        readonly source?: ServiceSource;
-    }): Luqu<B & {
+    bind<const Name extends string, R extends Resource>(name: Name, definition: R | ((handles: Handles<B>) => R), options?: BindingOptions): Luqu<B & {
         readonly [K in Name]: ResourceBinding<OutputsOf<R>>;
     }>;
     /**
@@ -568,10 +508,8 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      */
     bind<const Name extends string, R extends Resource<{
         readonly url: string;
-    }>, C extends HttpContract>(name: Name, definition: R | ((handles: Handles<B>) => R), options: {
+    }>, C extends HttpContract>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
         readonly contract: C;
-        readonly timeoutMs?: number;
-        readonly source?: ServiceSource;
     }): Luqu<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, HttpClient<C>>;
     }>;
@@ -585,10 +523,8 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      */
     bind<const Name extends string, R extends Resource<{
         readonly url: string;
-    }>, Client>(name: Name, definition: R | ((handles: Handles<B>) => R), options: {
+    }>, Client>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
         readonly contract: Generated<Client>;
-        readonly timeoutMs?: number;
-        readonly source?: ServiceSource;
     }): Luqu<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, Client>;
     }>;
@@ -607,10 +543,8 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      * // test: await db.client.get('users', 1), db.client.find('users', { name: 'Ana' })
      * ```
      */
-    bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(name: Name, definition: R | ((handles: Handles<B>) => R), options: {
+    bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(name: Name, definition: R | ((handles: Handles<B>) => R), options: BindingOptions & {
         readonly schema: S;
-        readonly timeoutMs?: number;
-        readonly source?: ServiceSource;
     }): Luqu<B & {
         readonly [K in Name]: ClientBinding<OutputsOf<R>, DatabaseClient<S>>;
     }>;
@@ -657,8 +591,9 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
         readonly plugins?: readonly Plugin[];
     }): Luqu<B>;
     /** Returns the discovery sources declared on resource bindings. */
-    sources(): Readonly<Record<string, ServiceSource>>;
+    sources(): Readonly<Record<string, SourceBinding>>;
 }
+export {};
 ````
 
 ## dist/environment/runner.d.ts
@@ -816,12 +751,9 @@ export {};
 ## dist/index.d.ts
 
 ```text
-export { defineProject } from '@luqu/core';
-export type { ProjectDefinition } from '@luqu/core';
 export { defineHttpContract } from '@luqu/contracts';
 export type { GetOperation, HttpContract } from '@luqu/contracts';
-export { defineTestConfig } from './config/index.js';
-export type { LuquConfig, LuquSources } from './config/index.js';
+export type { LuquSources } from './config/index.js';
 export { generated } from './client-manifest/index.js';
 export type { Generated } from './client-manifest/index.js';
 export { luqu } from './environment/index.js';

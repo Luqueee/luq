@@ -17,9 +17,7 @@ import type {
   scalarKeys,
   schemaKeys,
   generateOpenApi,
-  generateProjectClients,
   generateServiceContract,
-  GeneratedProjectClients,
 } from '@luqu/codegen';
 import type {
   ContractImporter,
@@ -60,9 +58,7 @@ import type {
   FastifySourceOptions,
   FastifySourceError,
 } from '@luqu/discovery-ts';
-import type { withEnvironment, ServiceProcess } from '@luqu/runtime';
-import type { LuquProjects, project as vitestProject } from 'luqu/vitest';
-import type { LuquConfig, LuquSources, defineTestConfig } from 'luqu';
+import type { LuquSources } from 'luqu';
 import { createHttpClient, http } from '@luqu/http';
 import type {
   HttpClient,
@@ -71,8 +67,6 @@ import type {
   HttpRawResult,
   HttpRequestOptions,
 } from '@luqu/http';
-import { defineProject as coreProject } from '@luqu/core';
-import type { ProjectDefinition as CoreProjectDefinition } from '@luqu/core';
 import { defineHttpContract as contractDefinition } from '@luqu/contracts';
 import type {
   GetOperation as ContractGetOperation,
@@ -89,8 +83,8 @@ import type {
   PortableSchema,
   PortableSource,
 } from '@luqu/contracts';
-import { defineProject, defineHttpContract } from 'luqu';
-import type { ProjectDefinition, GetOperation, HttpContract } from 'luqu';
+import { defineHttpContract } from 'luqu';
+import type { GetOperation, HttpContract } from 'luqu';
 import type { HttpResponseParseError, HttpStatusError, HttpValidationError } from '@luqu/http';
 import type { StandardSchemaV1 } from '@standard-schema/spec';
 
@@ -109,12 +103,7 @@ declare module 'luqu' {
   }
 }
 
-export type CustomSource = Assert<
-  Equal<
-    Extract<LuquConfig['projects'][string]['services'][string]['source'], { kind: 'custom' }>,
-    { readonly kind: 'custom' } & { readonly endpoint: string }
-  >
->;
+export type CustomSource = Assert<Equal<LuquSources['custom'], { readonly endpoint: string }>>;
 
 export type DiscoveryHelpers = [
   [typeof parseRoutePattern, RoutePattern, typeof httpMethods, DiscoveryMethod],
@@ -122,7 +111,6 @@ export type DiscoveryHelpers = [
   [typeof assembleHttpContract, ContractAssemblyError, DiscoveredSchema],
   [DiscoveredParameter, DiscoveredOperation, typeof validateHttpOperations, HttpOperationRules],
 ];
-export type TestConfiguration = Assert<Equal<Parameters<typeof defineTestConfig>[0], LuquConfig>>;
 export type SourceAdapterExports = [
   LuquSources,
   SourceAdapter<PortableHttpContract>,
@@ -136,9 +124,6 @@ export type SourceAdapterExports = [
   ExpressSourceConfig,
   FastifySourceConfig,
 ];
-export type ProjectDeclaration = Assert<
-  Equal<Awaited<ReturnType<typeof generateProjectClients>>, GeneratedProjectClients>
->;
 export type ServiceContract = Assert<
   Equal<ReturnType<typeof generateServiceContract>, Promise<string>>
 >;
@@ -155,13 +140,7 @@ export type ExpressOptions = Assert<
 export type FastifyOptions = Assert<
   Equal<Parameters<typeof fastifySourceImporter.load>[0], FastifySourceOptions>
 >;
-export type RuntimeOptions = Assert<
-  Equal<Parameters<typeof withEnvironment>[0], Readonly<Record<string, ServiceProcess>>>
->;
 export type DiscoveryErrors = FiberSourceError | ExpressSourceError | FastifySourceError;
-export type UnregisteredProjects = Assert<
-  Equal<Parameters<typeof vitestProject>[0], keyof LuquProjects>
->;
 
 export type CodegenPublicFunctions = [
   Assert<Equal<typeof codegenGenerate, typeof generateClient>>,
@@ -204,14 +183,6 @@ void client.call('user', { id: 1 });
 void client.call('missing', { id: '1' });
 // @ts-expect-error required parameters cannot be omitted
 void client.call('user');
-const project = defineProject({ api: { kind: 'http' } });
-export type KindIsLiteral = Assert<Equal<typeof project.services.api.kind, 'http'>>;
-// @ts-expect-error project services are readonly
-project.services = { api: { kind: 'http' } };
-
-export type FacadeProjectMatchesCore = Assert<
-  Equal<ProjectDefinition<{ api: string }>, CoreProjectDefinition<{ api: string }>>
->;
 export type FacadeContractMatchesOwner = Assert<Equal<HttpContract, ContractHttpContract>>;
 export type FacadeOperationMatchesOwner = Assert<Equal<GetOperation, ContractGetOperation>>;
 export type ClientMatchesFactory = Assert<Equal<typeof client, HttpClient<typeof clientContract>>>;
@@ -225,7 +196,6 @@ const options: HttpClientOptions<typeof clientContract> = {
 const request: HttpRequestOptions = { signal: new AbortController().signal };
 const directClient = createHttpClient(options);
 void directClient.call('user', { id: '1' }, request);
-void coreProject({ api: 'http' });
 void defineHttpContract(clientContract);
 export type StatusResponse = Assert<Equal<HttpStatusError['response'], Response>>;
 export type ParseResponse = Assert<Equal<HttpResponseParseError['response'], Response>>;

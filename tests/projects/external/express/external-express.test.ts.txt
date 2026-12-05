@@ -1,9 +1,10 @@
 import { expect } from 'vitest';
-import { project } from 'luqu/vitest';
+import { vitest } from 'luqu/vitest';
+import lq from './luqu.config';
 
-const { test } = project('externalExpress');
-test('reads the upstream mint response', async ({ clients }) => {
-  const result = await clients.mantis.mint();
+const test = lq.test(vitest);
+test('reads the upstream mint response', { needs: ['mantis'] }, async ({ mantis }) => {
+  const result = await mantis.client.mint();
   const status: string = result.data.status;
   const timestamp: number = result.data.timestamp;
   expect(result.status).toBe(200);

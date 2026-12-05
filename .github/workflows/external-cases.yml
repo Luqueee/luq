@@ -57,8 +57,7 @@ jobs:
         with:
           name: external-results
           path: |
-            build/external-results/*/*/clients.json
-            build/external-results/*/*/clients.d.ts
+            build/external-results/*/*/contract.ts
             build/external-results/*/*/result.json
           if-no-files-found: ignore
           retention-days: 1

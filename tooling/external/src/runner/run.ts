@@ -7,6 +7,7 @@ import { artifact, createContainer, docker, execute } from './docker';
 import type { ExternalCase } from './case';
 import { dirty, revision, stage } from './stage';
 import { stageGo } from './go';
+import { bindings, withoutContract } from './generation';
 
 const root = resolve(import.meta.dirname, '../../../..');
 const cases: Readonly<Record<string, string>> = Object.fromEntries(
@@ -100,16 +101,11 @@ function prepareSource(context: Context, spec: ExternalCase): void {
 }
 
 function generate(context: Context): void {
-  const { container, id, result, phase } = context;
+  const { container, result, phase } = context;
   phase('generate');
   const start = performance.now();
   try {
-    execute(
-      container,
-      '/work/case',
-      ['bun', '/work/packages/luqu/dist/cli/bin.js', 'generate', id],
-      300_000,
-    );
+    execute(container, '/work/case', ['sh', '-c', withoutContract], 300_000);
   } finally {
     result.generationDurationMs = performance.now() - start;
   }
@@ -120,8 +116,8 @@ function testCase(context: Context, spec: ExternalCase): void {
   generate(context);
   phase('artifacts');
   const hashes: Record<string, string> = {};
-  for (const file of ['clients.json', 'clients.d.ts']) {
-    const data = artifact(container, id, file);
+  for (const file of ['contract.ts']) {
+    const data = artifact(container, bindings[id] ?? id, file);
     writeFileSync(join(resultDirectory, file), data);
     hashes[file] = createHash('sha256').update(data).digest('hex');
     result.artifacts = hashes;
@@ -155,7 +151,7 @@ function testCase(context: Context, spec: ExternalCase): void {
     execute(
       container,
       '/work/case',
-      ['bun', '/work/packages/luqu/dist/cli/bin.js', 'test', id],
+      ['bun', '/work/packages/luqu/dist/cli/bin.js', 'test'],
       300_000,
     );
   }

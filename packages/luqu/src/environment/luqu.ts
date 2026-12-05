@@ -3,7 +3,6 @@ import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import { LuquError } from '@luqu/runtime';
 import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
-import type { ServiceSource } from '../config';
 import type { Generated } from './clients';
 import { openChild, openSession } from './scope';
 import { acquire, introspectWithHost, startScopes } from './session';
@@ -36,7 +35,7 @@ import type {
   Values,
   SessionScope,
 } from './bindings';
-import type { Luqu } from './model';
+import type { BindingOptions, Luqu, SourceBinding } from './model';
 import type { IntrospectOptions, IntrospectResult } from './introspect';
 import { createTest } from './runner';
 import type { LuquTest, Runner } from './runner';
@@ -90,7 +89,7 @@ class Root<B extends Bindings> implements Luqu<B> {
   bind<const Name extends string, R extends Resource>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options?: { readonly timeoutMs?: number; readonly source?: ServiceSource },
+    options?: BindingOptions,
   ): Root<B & { readonly [K in Name]: ResourceBinding<OutputsOf<R>> }>;
   bind<
     const Name extends string,
@@ -99,37 +98,33 @@ class Root<B extends Bindings> implements Luqu<B> {
   >(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: { readonly contract: C; readonly timeoutMs?: number; readonly source?: ServiceSource },
+    options: BindingOptions & { readonly contract: C },
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, HttpClient<C>> }>;
   bind<const Name extends string, R extends Resource<{ readonly url: string }>, Client>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: {
-      readonly contract: Generated<Client>;
-      readonly timeoutMs?: number;
-      readonly source?: ServiceSource;
-    },
+    options: BindingOptions & { readonly contract: Generated<Client> },
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, Client> }>;
   bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: { readonly schema: S; readonly timeoutMs?: number; readonly source?: ServiceSource },
+    options: BindingOptions & { readonly schema: S },
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, DatabaseClient<S>> }>;
-  bind(
-    name: string,
-    definition: unknown,
-    options?: ClientOptions & { readonly timeoutMs?: number; readonly source?: ServiceSource },
-  ) {
+  bind(name: string, definition: unknown, options?: ClientOptions & BindingOptions) {
     check(this.#state, name, 'session', []);
     const entries = new Map(this.#state.entries);
     entries.set(name, fromDefinition(definition, options));
     return new Root({ ...this.#state, entries });
   }
 
-  sources(): Readonly<Record<string, ServiceSource>> {
-    const sources: Record<string, ServiceSource> = {};
+  sources(): Readonly<Record<string, SourceBinding>> {
+    const sources: Record<string, SourceBinding> = {};
     for (const [name, entry] of this.#state.entries)
-      if (entry.kind === 'resource' && entry.source !== undefined) sources[name] = entry.source;
+      if (entry.kind === 'resource' && entry.source !== undefined)
+        sources[name] = {
+          source: entry.source,
+          ...(entry.openapi === undefined ? {} : { openapi: entry.openapi }),
+        };
     return sources;
   }
 

@@ -253,8 +253,8 @@ export declare function select(environment: Environment, names: readonly string[
 ## dist/index.d.ts
 
 ```text
-export { service, withEnvironment } from './processes/index.js';
-export type { ServiceOptions, ServiceProcess } from './processes/index.js';
+export { service } from './processes/index.js';
+export type { ServiceOptions } from './processes/index.js';
 export { container, external } from './providers/index.js';
 export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers/index.js';
 export { LuquError, handle, isRow, ref } from './resources/index.js';
@@ -266,34 +266,11 @@ export { runContainerConformance, validateHostPorts } from './containers/index.j
 export type { ContainerConformanceCheck, ContainerConformanceOptions, ContainerPlugin, ContainerRuntime, ContainerSpec, RunningContainer, } from './containers/index.js';
 ```
 
-## dist/processes/environment.d.ts
-
-```text
-import type { ServiceProcess } from './model.js';
-/**
- * Runs `use` once every service is ready, then stops them in reverse startup order.
- *
- * This is the service-only entry point behind `luqu test`; for databases, containers and
- * references between resources use `withSession`.
- *
- * @param services - Processes by name; `env: { X: { service: 'other' } }` starts `other` first and
- * passes its URL.
- * @param use - Work to run, given the URL of every service by name.
- * @param signal - Cancels the start and stops what had started.
- * @returns What `use` returned.
- * @throws If a service does not become ready (the message names it), exits early, references a
- * missing service, or the references form a loop; services already started are stopped.
- */
-export declare function withEnvironment<TResult>(services: Readonly<Record<string, ServiceProcess>>, use: (urls: Readonly<Record<string, string>>) => Promise<TResult>, signal?: AbortSignal): Promise<TResult>;
-```
-
 ## dist/processes/index.d.ts
 
 ```text
 export { service } from './service.js';
 export type { ServiceOptions } from './service.js';
-export { withEnvironment } from './environment.js';
-export type { ServiceProcess } from './model.js';
 ```
 
 ## dist/processes/model.d.ts
@@ -301,15 +278,12 @@ export type { ServiceProcess } from './model.js';
 ```text
 import type { Ready } from '../providers/index.js';
 /** How to start a local HTTP process and when it counts as ready. */
-export interface ServiceProcess {
+export interface ProcessConfig {
     /** Working directory. */
     readonly cwd: string;
     /** Executable and arguments; no shell is involved. */
     readonly command: readonly string[];
-    /** Environment variables; `{ service }` takes the URL of another service of `withEnvironment`. */
-    readonly env?: Readonly<Record<string, string | {
-        readonly service: string;
-    }>>;
+    readonly env?: Readonly<Record<string, string>>;
     /** Probe after the process prints `LUQU_READY <url>`; defaults to a 30 second timeout. */
     readonly ready: Exclude<Ready, {
         type: 'exec';
@@ -322,7 +296,7 @@ export interface ServiceProcess {
 ````text
 import type { Ref, Resource } from '../resources/index.js';
 import type { Ready } from '../providers/index.js';
-import type { ServiceProcess } from './model.js';
+import type { ProcessConfig } from './model.js';
 export interface ServiceOptions {
     /** Executable and arguments; no shell is involved. */
     readonly command: readonly string[];
@@ -355,7 +329,7 @@ export interface ServiceOptions {
  */
 export declare function service(options: ServiceOptions): Resource<{
     url: string;
-}, ServiceProcess>;
+}, ProcessConfig>;
 ````
 
 ## dist/providers/container.d.ts

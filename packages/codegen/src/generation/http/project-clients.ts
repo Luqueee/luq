@@ -3,11 +3,6 @@ import { bundleSchemas } from '../../schemas/json-schema';
 import { operationTypes } from './operation-file';
 import { decodeContract } from './portable';
 
-export interface GeneratedProjectClients {
-  readonly manifest: string;
-  readonly declarations: string;
-}
-
 interface Bundle {
   readonly schema: { readonly $defs: Readonly<Record<string, JsonValue>> };
   readonly names: ReadonlyMap<string, string>;
@@ -154,29 +149,4 @@ export async function generateServiceContract(
       cause: error,
     });
   }
-}
-
-/** Generate a project manifest and Vitest declaration from the same confirmed HTTP contracts. */
-export async function generateProjectClients(
-  project: string,
-  contracts: Readonly<Record<string, PortableHttpContract>>,
-): Promise<GeneratedProjectClients> {
-  const services: [string, unknown][] = [];
-  const scopes: string[] = [];
-  const declarations: string[] = [];
-  const entries = Object.entries(contracts).toSorted(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  for (const [index, [name, contract]] of entries.entries()) {
-    const service = await serviceClients(contract, index);
-    services.push([name, service.manifest]);
-    scopes.push(...service.scopes);
-    declarations.push(`readonly ${JSON.stringify(name)}: ${service.declaration};`);
-  }
-  return {
-    manifest: JSON.stringify(
-      { version: 1, project, services: Object.fromEntries(services) },
-      null,
-      2,
-    ),
-    declarations: `export {};\n${scopes.join('\n')}\ndeclare module 'luqu/vitest' {\n  interface LuquProjects { readonly ${JSON.stringify(project)}: { ${declarations.join('\n')} } }\n}\n`,
-  };
 }

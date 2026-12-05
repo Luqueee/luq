@@ -1,13 +1,14 @@
 import { expect } from 'vitest';
-import { project } from 'luqu/vitest';
+import { vitest } from 'luqu/vitest';
+import lq from './luqu.config';
 
-const { test } = project('externalFiber');
-test('echoes JSON bodies through the upstream Fiber service', async ({ clients }) => {
+const test = lq.test(vitest);
+test('echoes JSON bodies through the upstream Fiber service', { needs: ['forms'] }, async ({ forms }) => {
   for (const body of [
     { name: 'Ada Lovelace', email: 'ada@example.com', age: 37 },
     { name: 'José Núñez', email: 'jose+fiber@example.net', age: 0 },
   ]) {
-    const result = await clients.forms.bindStruct({ body });
+    const result = await forms.client.bindStruct({ body });
     expect(result.status).toBe(200);
     expect(result.data).toEqual(body);
   }
