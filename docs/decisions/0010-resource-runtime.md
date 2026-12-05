@@ -62,9 +62,9 @@ interface Lease<Outputs> {
   /** Rejects if the resource dies while the session runs; the engine then fails `use` with it. */
   readonly failed?: Promise<never>;
   /** Resolves when usable; rejects on its own bounded deadline. */
-  ready(signal: AbortSignal): Promise<void>;
+  ready(options: { readonly signal: AbortSignal }): Promise<void>;
   /** Idempotent. Never called for `borrowed` providers. */
-  release(signal: AbortSignal): Promise<void>;
+  release(options: { readonly signal: AbortSignal }): Promise<void>;
 }
 
 /** Pure: validates references and returns the ordering. Throws `CycleError` with the full path. */
@@ -107,7 +107,7 @@ interface ContainerSpec {
   readonly labels: Readonly<Record<string, string>>;
 }
 interface ContainerRuntime {
-  run(spec: ContainerSpec, signal: AbortSignal): Promise<RunningContainer>; // returns once created, not once ready
+  run(spec: ContainerSpec, options: { readonly signal: AbortSignal }): Promise<RunningContainer>; // returns once created, not once ready
 }
 interface RunningContainer {
   readonly id: string;
@@ -115,10 +115,10 @@ interface RunningContainer {
   readonly ports: Readonly<Record<number, number>>; // container port -> host port
   exec(
     command: readonly string[],
-    signal: AbortSignal,
+    options: { readonly signal: AbortSignal },
   ): Promise<{ exitCode: number; stdout: string }>;
   logs(): Promise<string>;
-  remove(signal: AbortSignal): Promise<void>; // idempotent; force-removes
+  remove(options: { readonly signal: AbortSignal }): Promise<void>; // idempotent; force-removes
 }
 ```
 

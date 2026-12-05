@@ -69,7 +69,7 @@ it('maps Docker options, demultiplexes output, and filters labels', async () => 
       ports: [80],
       command: ['sleep', '60'],
     },
-    signal,
+    { signal },
   );
   const name: unknown = docker.create.mock.calls[0]?.[0]?.name;
   expect(name).toMatch(/^luqu-/);
@@ -83,13 +83,13 @@ it('maps Docker options, demultiplexes output, and filters labels', async () => 
     HostConfig: { PortBindings: { '80/tcp': [{ HostIp: '127.0.0.1', HostPort: '' }] } },
   });
   expect(container.ports).toEqual({ 80: 12345 });
-  expect(await container.exec(['echo'], signal)).toEqual({ exitCode: 7, stdout: 'out' });
+  expect(await container.exec(['echo'], { signal })).toEqual({ exitCode: 7, stdout: 'out' });
   expect(await container.logs()).toBe('outerr');
   expect(await runtime.listByLabel({ key: 'app', value: 'test' })).toEqual(['id']);
   expect(docker.list).toHaveBeenCalledWith({ all: true, filters: { label: ['app=test'] } });
   for (const statusCode of [404, 409]) {
     docker.remove.mockRejectedValue({ statusCode });
-    await container.remove(signal);
+    await container.remove({ signal });
   }
   expect(docker.remove).toHaveBeenCalledWith({ force: true });
 });
@@ -97,7 +97,10 @@ it('maps Docker options, demultiplexes output, and filters labels', async () => 
 it('binds pinned and random ports and rejects invalid mappings', async () => {
   const runtime = createApiRuntime();
   const signal = new AbortController().signal;
-  await runtime.run({ image: 'image', labels: {}, ports: [80], hostPorts: { 80: 12345 } }, signal);
+  await runtime.run(
+    { image: 'image', labels: {}, ports: [80], hostPorts: { 80: 12345 } },
+    { signal },
+  );
   expect(docker.create).toHaveBeenCalledWith(
     expect.objectContaining({
       HostConfig: { PortBindings: { '80/tcp': [{ HostIp: '127.0.0.1', HostPort: '12345' }] } },
@@ -105,11 +108,11 @@ it('binds pinned and random ports and rejects invalid mappings', async () => {
   );
   for (const host of [0, 65536, 1.5]) {
     await expect(
-      runtime.run({ image: 'image', labels: {}, ports: [80], hostPorts: { 80: host } }, signal),
+      runtime.run({ image: 'image', labels: {}, ports: [80], hostPorts: { 80: host } }, { signal }),
     ).rejects.toThrow('Invalid host port');
   }
   await expect(
-    runtime.run({ image: 'image', labels: {}, ports: [80], hostPorts: { 81: 12345 } }, signal),
+    runtime.run({ image: 'image', labels: {}, ports: [80], hostPorts: { 81: 12345 } }, { signal }),
   ).rejects.toThrow('unpublished');
 });
 
@@ -118,7 +121,7 @@ it('names the pinned port if Docker cannot start', async () => {
   await expect(
     createApiRuntime().run(
       { image: 'image', labels: {}, ports: [80], hostPorts: { 80: 12345 } },
-      new AbortController().signal,
+      { signal: new AbortController().signal },
     ),
   ).rejects.toThrow('12345');
 });
@@ -128,7 +131,7 @@ it('pulls a missing image before creating', async () => {
   docker.pull.mockResolvedValue(Readable.from([Buffer.from('{"status":"done"}\n')]));
   await createApiRuntime().run(
     { image: 'image', labels: {}, ports: [] },
-    new AbortController().signal,
+    { signal: new AbortController().signal },
   );
   expect(docker.pull).toHaveBeenCalledWith('image');
   expect(docker.pull.mock.invocationCallOrder[0]).toBeLessThan(
@@ -147,7 +150,10 @@ it('destroys an in-flight pull stream on abort', async () => {
   docker.imageInspect.mockRejectedValue({ statusCode: 404 });
   docker.pull.mockResolvedValue(stream);
   await expect(
-    createApiRuntime().run({ image: 'image', labels: {}, ports: [] }, controller.signal),
+    createApiRuntime().run(
+      { image: 'image', labels: {}, ports: [] },
+      { signal: controller.signal },
+    ),
   ).rejects.toBe(reason);
   expect(stream.destroyed).toBe(true);
   expect(docker.create).not.toHaveBeenCalled();

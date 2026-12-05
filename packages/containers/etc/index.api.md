@@ -186,7 +186,9 @@ export interface ContainerResourceSpec<Options, Extra extends string> {
     /** Pure and deterministic: no I/O, the same result for the same options. */
     build(options?: Options): ContainerBuild<Extra>;
     /** Reads the schema from the acquired resource outputs. */
-    introspect?(outputs: Readonly<Record<string, string>>, signal: AbortSignal): Promise<DatabaseSchema>;
+    introspect?(outputs: Readonly<Record<string, string>>, options: {
+        readonly signal: AbortSignal;
+    }): Promise<DatabaseSchema>;
     /**
      * Opens typed read access to the acquired resource.
      *

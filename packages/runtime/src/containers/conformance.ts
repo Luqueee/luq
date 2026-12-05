@@ -51,12 +51,12 @@ function withContainer<A>(
   const program = Effect.scoped(
     Effect.gen(function* () {
       const container = yield* Effect.acquireRelease(
-        Effect.tryPromise({ try: () => runtime.run(spec, signal), catch: (error) => error }),
+        Effect.tryPromise({ try: () => runtime.run(spec, { signal }), catch: (error) => error }),
         (running) =>
           Effect.tryPromise({
             try: async () => {
-              await running.remove(signal);
-              if (twice) await running.remove(signal);
+              await running.remove({ signal });
+              if (twice) await running.remove({ signal });
             },
             catch: (error) => error,
           }).pipe(
@@ -106,7 +106,7 @@ function lifecycleCheck(runtime: ContainerRuntime, image: string): ContainerConf
               if (!listed.includes(container.id))
                 return yield* Effect.fail(new Error('Container label was not applied'));
               const result = yield* Effect.tryPromise({
-                try: () => container.exec(['sh', '-c', 'printf conformance; exit 7'], signal),
+                try: () => container.exec(['sh', '-c', 'printf conformance; exit 7'], { signal }),
                 catch: (error) => error,
               });
               if (result.exitCode !== 7 || result.stdout !== 'conformance')

@@ -46,9 +46,9 @@ export interface Lease<Outputs extends Record<string, string>> {
   /** Rejects if the resource dies after `acquire`; the session then aborts and releases everything. */
   readonly failed?: Promise<never>;
   /** Resolves when the resource accepts work; rejects if it does not become ready in time. */
-  ready(signal: AbortSignal): Promise<void>;
+  ready(options: { readonly signal: AbortSignal }): Promise<void>;
   /** Stops and removes what `acquire` created. Called once, in reverse acquisition order. */
-  release(signal: AbortSignal): Promise<void>;
+  release(options: { readonly signal: AbortSignal }): Promise<void>;
 }
 
 /**

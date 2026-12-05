@@ -49,7 +49,7 @@ function running(
     id,
     host: '127.0.0.1',
     ports,
-    async exec(args, signal) {
+    async exec(args, { signal }) {
       const result = await command(binary, ['exec', id, ...args], signal);
       if (result.code === 125 && /^(Error response from daemon:|docker:)/.test(result.stderr)) {
         throw new Error(result.stderr || `Docker exited with code ${result.code}`);
@@ -62,7 +62,7 @@ function running(
         throw new Error(result.stderr || `Docker exited with code ${result.code}`);
       return result.stdout + result.stderr;
     },
-    async remove(signal) {
+    async remove({ signal }) {
       await remove(binary, id, signal);
     },
   };
@@ -95,7 +95,7 @@ async function run(
 export function createCliRuntime(options: CliRuntimeOptions = {}): ContainerRuntime {
   const binary = options.binary ?? 'docker';
   return {
-    run: (spec, signal) => run(binary, spec, signal),
+    run: (spec, { signal }) => run(binary, spec, signal),
     async listByLabel(label) {
       const output = await checked(binary, [
         'ps',

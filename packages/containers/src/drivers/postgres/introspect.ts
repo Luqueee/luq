@@ -66,21 +66,20 @@ async function readCatalog(client: Client, schema: string): Promise<DatabaseSche
  * Reads base tables and primary keys from a PostgreSQL schema.
  *
  * @param outputs - Acquired resource outputs, including its connection URL.
- * @param signal - Cancels the connection and queries.
- * @param options - Schema to read, defaulting to public.
+ * @param options - `signal` cancels the read; `schema` is the schema to read, defaulting to public.
  * @returns Tables and columns ordered by name, with primary keys in key order.
  * @throws If the driver is missing, the operation is aborted, or the database cannot be read.
  * @remarks PostgreSQL bigint and numeric values are strings in the default pg driver.
  * @example
  * ```ts
- * const schema = await introspectPostgres({ url: 'postgres://localhost/app' }, signal);
+ * const schema = await introspectPostgres({ url: 'postgres://localhost/app' }, { signal });
  * ```
  */
 export async function introspectPostgres(
   outputs: Readonly<Record<string, string>>,
-  signal: AbortSignal,
-  options: { readonly schema?: string } = {},
+  options: { readonly signal: AbortSignal; readonly schema?: string },
 ): Promise<DatabaseSchema> {
+  const { signal } = options;
   if (signal.aborted) throw new Error('Postgres schema introspection aborted');
   const Client = await loadPostgres();
   if (signal.aborted) throw new Error('Postgres schema introspection aborted');

@@ -37,9 +37,13 @@ it('maps catalog columns and preserves primary key order', async () => {
       ],
     });
   expect(
-    await introspectPostgres({ url: 'postgres://secret' }, new AbortController().signal, {
-      schema: 'shop',
-    }),
+    await introspectPostgres(
+      { url: 'postgres://secret' },
+      {
+        signal: new AbortController().signal,
+        schema: 'shop',
+      },
+    ),
   ).toEqual({
     items: {
       columns: {
@@ -61,7 +65,7 @@ it('closes on failure without leaking connection details', async () => {
   state.connect.mockRejectedValue(new Error('postgres://secret'));
   state.end.mockResolvedValue(undefined);
   await expect(
-    introspectPostgres({ url: 'postgres://secret' }, new AbortController().signal),
+    introspectPostgres({ url: 'postgres://secret' }, { signal: new AbortController().signal }),
   ).rejects.toThrow('Postgres schema introspection failed');
   expect(state.end).toHaveBeenCalledOnce();
 });
@@ -70,7 +74,7 @@ it('closes on cancellation', async () => {
   state.connect.mockReturnValue(new Promise(() => {}));
   state.end.mockResolvedValue(undefined);
   const controller = new AbortController();
-  const result = introspectPostgres({ url: 'postgres://secret' }, controller.signal);
+  const result = introspectPostgres({ url: 'postgres://secret' }, { signal: controller.signal });
   await vi.waitFor(() => expect(state.connect).toHaveBeenCalledOnce());
   controller.abort();
   await expect(result).rejects.toThrow('aborted');

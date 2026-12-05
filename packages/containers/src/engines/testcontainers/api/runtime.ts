@@ -52,7 +52,7 @@ function running(
     id: started.getId(),
     host: '127.0.0.1',
     ports: Object.fromEntries(spec.ports.map((port) => [port, started.getMappedPort(port)])),
-    async exec(command, signal) {
+    async exec(command, { signal }) {
       signal.throwIfAborted();
       try {
         const { exitCode, stdout } = await raced(started.exec([...command]), signal);
@@ -74,7 +74,7 @@ function running(
         throw new Error('Testcontainers logs failed', { cause });
       }
     },
-    async remove(signal) {
+    async remove({ signal }) {
       signal.throwIfAborted();
       try {
         await (removed ??= removeRun(lib, run));
@@ -143,7 +143,7 @@ function runError(cause: unknown, spec: ContainerSpec, pinned: number[]): Error 
 /** Builds the runtime over a loader, so the library is only touched on the first operation. */
 export function createRuntime(load: () => Promise<TestcontainersLibrary>): ContainerRuntime {
   return {
-    async run(spec, signal) {
+    async run(spec, { signal }) {
       validateHostPorts(spec);
       signal.throwIfAborted();
       return start(await load(), spec, signal);

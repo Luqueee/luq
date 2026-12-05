@@ -12,7 +12,7 @@ function running(
     id,
     ports,
     host: '127.0.0.1',
-    async exec(command, signal) {
+    async exec(command, { signal }) {
       signal.throwIfAborted();
       try {
         return await client.exec(id, command, signal);
@@ -28,7 +28,7 @@ function running(
         throw new Error('Docker logs failed', { cause });
       }
     },
-    async remove(signal) {
+    async remove({ signal }) {
       signal.throwIfAborted();
       try {
         await client.remove(id);
@@ -83,7 +83,7 @@ async function run(
 /** Injects a client for the runtime without connecting eagerly. */
 export function createRuntime(load: () => Promise<DockerClient>): ContainerRuntime {
   return {
-    async run(spec, signal) {
+    async run(spec, { signal }) {
       signal.throwIfAborted();
       return run(await load(), spec, signal);
     },
