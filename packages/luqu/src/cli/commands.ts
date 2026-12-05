@@ -17,6 +17,8 @@ export interface CommandOptions {
   readonly runner?: 'vitest' | 'node:test';
   /** Test files or name filters to run (`luqu test <file>...`); defaults to every test file. */
   readonly files?: readonly string[];
+  /** Host only these bindings and what they depend on (`luqu test --only=a,b`); defaults to every resource. */
+  readonly only?: readonly string[];
   readonly signal?: AbortSignal;
 }
 
@@ -99,10 +101,11 @@ async function runLuqu(
     readonly cwd: string;
     readonly runner: string;
     readonly files: readonly string[];
+    readonly only: readonly string[] | undefined;
     readonly signal: AbortSignal;
   },
 ): Promise<void> {
-  const host = await luqu.host(undefined, { signal: options.signal });
+  const host = await luqu.host(options.only, { signal: options.signal });
   try {
     if (options.runner === 'node:test')
       return await runNodeTest(options.cwd, options.files, host.outputs, options.signal);
@@ -124,6 +127,7 @@ export async function testProjects(options: CommandOptions = {}): Promise<void> 
     cwd,
     runner: options.runner ?? 'vitest',
     files: options.files ?? [],
+    only: options.only,
     signal,
   });
 }

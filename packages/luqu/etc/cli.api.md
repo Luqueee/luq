@@ -15,6 +15,8 @@ export interface CommandOptions {
     readonly runner?: 'vitest' | 'node:test';
     /** Test files or name filters to run (`luqu test <file>...`); defaults to every test file. */
     readonly files?: readonly string[];
+    /** Host only these bindings and what they depend on (`luqu test --only=a,b`); defaults to every resource. */
+    readonly only?: readonly string[];
     readonly signal?: AbortSignal;
 }
 
