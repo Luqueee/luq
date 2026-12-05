@@ -15,6 +15,8 @@ export interface CommandOptions {
   readonly project?: string;
   /** Test runner for a `luqu` project (`luqu test`): `vitest` (default) or `node:test`. */
   readonly runner?: 'vitest' | 'node:test';
+  /** Test files or name filters to run (`luqu test <file>...`); defaults to every test file. */
+  readonly files?: readonly string[];
   readonly signal?: AbortSignal;
 }
 
@@ -67,9 +69,14 @@ export async function checkProjects(
 }
 
 /** Runs `node --test` in `cwd`; each file reads the outputs of the resources from `LUQU_OUTPUTS`. */
-function runNodeTest(cwd: string, outputs: unknown, signal: AbortSignal): Promise<void> {
+function runNodeTest(
+  cwd: string,
+  files: readonly string[],
+  outputs: unknown,
+  signal: AbortSignal,
+): Promise<void> {
   return new Promise((done, fail) => {
-    const child = spawn(process.execPath, ['--test'], {
+    const child = spawn(process.execPath, ['--test', ...files], {
       cwd,
       signal,
       stdio: 'inherit',
@@ -88,13 +95,18 @@ function runNodeTest(cwd: string, outputs: unknown, signal: AbortSignal): Promis
  */
 async function runLuqu(
   luqu: Luqu<Bindings>,
-  options: { readonly cwd: string; readonly runner: string; readonly signal: AbortSignal },
+  options: {
+    readonly cwd: string;
+    readonly runner: string;
+    readonly files: readonly string[];
+    readonly signal: AbortSignal;
+  },
 ): Promise<void> {
   const host = await luqu.host(undefined, { signal: options.signal });
   try {
     if (options.runner === 'node:test')
-      return await runNodeTest(options.cwd, host.outputs, options.signal);
-    await startVitest([], {
+      return await runNodeTest(options.cwd, options.files, host.outputs, options.signal);
+    await startVitest([...options.files], {
       root: options.cwd,
       run: true,
       config: false,
@@ -108,7 +120,12 @@ async function runLuqu(
 /** Acquires the project's resources and runs its tests. */
 export async function testProjects(options: CommandOptions = {}): Promise<void> {
   const { cwd, luqu, signal } = await context(options);
-  return runLuqu(luqu, { cwd, runner: options.runner ?? 'vitest', signal });
+  return runLuqu(luqu, {
+    cwd,
+    runner: options.runner ?? 'vitest',
+    files: options.files ?? [],
+    signal,
+  });
 }
 
 /**

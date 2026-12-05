@@ -7,13 +7,13 @@ import {
 } from './commands';
 
 const usage =
-  'Usage: luqu <generate [name] [--check]|test [--runner=vitest|node:test]|introspect <name> [--check]|compose <name> <file>... [--check]>';
+  'Usage: luqu <generate [name] [--check]|test [--runner=vitest|node:test] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]>';
 const runners = ['vitest', 'node:test'] as const;
 const runnerFlag = '--runner=';
 /** What each command accepts: the `--check` flag, the `--runner` flag and how many names. */
 const accepts = {
   generate: { check: true, runner: false, names: [0, 1] },
-  test: { check: false, runner: true, names: [0, 0] },
+  test: { check: false, runner: true, names: [0, Infinity] },
   introspect: { check: true, runner: false, names: [1, 1] },
   compose: { check: true, runner: false, names: [2, Infinity] },
 } as const;
@@ -44,7 +44,14 @@ function parse(args: readonly string[]) {
     names.length > max
   )
     throw new Error(usage);
-  return { command, check: checks > 0, project: names[0], runner, files: names.slice(1) };
+  const files = command === 'test' ? names : names.slice(1);
+  return {
+    command,
+    check: checks > 0,
+    project: command === 'test' ? undefined : names[0],
+    runner,
+    files,
+  };
 }
 
 async function generate(options: Parameters<typeof generateProjects>[0], check: boolean) {
@@ -68,6 +75,7 @@ export async function main(args: readonly string[], signal: AbortSignal): Promis
   if (command === 'introspect') return introspectProject({ signal, name: project ?? '', check });
   const options = {
     signal,
+    files,
     ...(project === undefined ? {} : { project }),
     ...(runner === undefined ? {} : { runner }),
   };

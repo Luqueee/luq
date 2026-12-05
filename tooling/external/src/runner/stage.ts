@@ -3,15 +3,16 @@ import { cpSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const packages = [
-  'core',
   'contracts',
   'discovery/core',
   'discovery/ts',
   'discovery/go',
   'codegen',
   'compiler',
+  'adapters/compose',
   'adapters/http',
   'runtime',
+  'containers',
   'luqu',
 ];
 
