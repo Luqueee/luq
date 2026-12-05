@@ -18,6 +18,7 @@ import type {
   schemaKeys,
   generateOpenApi,
   generateProjectClients,
+  generateServiceContract,
   GeneratedProjectClients,
 } from '@luqu/codegen';
 import type {
@@ -137,6 +138,9 @@ export type SourceAdapterExports = [
 ];
 export type ProjectDeclaration = Assert<
   Equal<Awaited<ReturnType<typeof generateProjectClients>>, GeneratedProjectClients>
+>;
+export type ServiceContract = Assert<
+  Equal<ReturnType<typeof generateServiceContract>, Promise<string>>
 >;
 export type OpenApiEmitter = Assert<
   Equal<ReturnType<typeof generateOpenApi>, { readonly files: Readonly<Record<string, string>> }>

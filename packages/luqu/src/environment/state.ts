@@ -8,6 +8,7 @@ import type {
   Ref,
   Resource,
 } from '@luqu/runtime';
+import type { ServiceSource } from '../config';
 import type { ScopeKind } from './bindings';
 import { clientOf } from './clients';
 import type { ClientOptions } from './clients';
@@ -19,6 +20,7 @@ export interface ResourceEntry {
   /** Adds `client` to what the test receives for this resource, built from its outputs. */
   readonly client?: ClientFactory;
   readonly timeoutMs?: number;
+  readonly source?: ServiceSource;
 }
 
 export interface ValueEntry {
@@ -44,7 +46,7 @@ export function invoke(fn: unknown, argument: unknown): unknown {
 
 export function fromDefinition(
   definition: unknown,
-  options?: ClientOptions & { readonly timeoutMs?: number },
+  options?: ClientOptions & { readonly timeoutMs?: number; readonly source?: ServiceSource },
 ): Entry {
   const client = clientOf(options);
   const build =
@@ -56,13 +58,17 @@ export function fromDefinition(
     build,
     ...(client ? { client } : {}),
     ...(options?.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+    ...(options?.source === undefined ? {} : { source: options.source }),
   };
 }
 
-export function keepClient(entry: ResourceEntry): Pick<ResourceEntry, 'client' | 'timeoutMs'> {
+export function keepClient(
+  entry: ResourceEntry,
+): Pick<ResourceEntry, 'client' | 'timeoutMs' | 'source'> {
   return {
     ...(entry.client ? { client: entry.client } : {}),
     ...(entry.timeoutMs === undefined ? {} : { timeoutMs: entry.timeoutMs }),
+    ...(entry.source === undefined ? {} : { source: entry.source }),
   };
 }
 

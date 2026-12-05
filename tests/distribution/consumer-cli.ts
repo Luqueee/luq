@@ -8,7 +8,9 @@ import type {
 } from 'luqu/cli';
 import type { LuquError, Plugin, Ready } from '@luqu/runtime';
 import type {
+  Generated,
   LuquError as FacadeLuquError,
+  generated,
   Plugin as FacadePlugin,
   SessionScope,
   SuiteScope,
@@ -50,3 +52,4 @@ export const composeImporter: Same<
 
 export type ErrorExports = [typeof LuquError, typeof FacadeLuquError, Ready];
 export type ScopeExports = [SessionScope<{}, never>, SuiteScope<{}, never>, FacadePlugin, Plugin];
+export type GeneratedExports = [typeof generated, Generated<{ readonly ping: () => string }>];

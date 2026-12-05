@@ -84,18 +84,16 @@ function isLuqu(value: unknown): value is Luqu<Bindings> {
   );
 }
 
-/**
- * Loads `luqu.config.ts`. A config whose default export is a `luqu` project has no discovery
- * sources or generated files; it only describes infrastructure for `luqu test`.
- */
+/** Loads the configuration and builds the source adapter registry. */
 export async function projects(cwd: string, selected: string | undefined) {
   const file = resolve(cwd, 'luqu.config.ts');
   const loaded = await loadConfigFromFile({ command: 'serve', mode: 'test' }, file, cwd, 'silent');
   if (!loaded) throw new Error(`Cannot load ${file}`);
   if (isLuqu(loaded.config)) {
-    if (selected !== undefined)
-      throw new Error(`Unknown Luqu project: ${selected}; this config is a single luqu project`);
-    return { entries: [], registry: new Map<string, Adapter>(), luqu: loaded.config };
+    const { adapters } = configuredAdapters(loaded.config);
+    if (selected !== undefined && !Object.hasOwn(loaded.config.sources(), selected))
+      throw new Error(`Unknown source binding: ${selected}`);
+    return { entries: [], registry: adapterRegistry(adapters), luqu: loaded.config };
   }
   const { adapters, config: rawConfig } = configuredAdapters(loaded.config);
   const registry = adapterRegistry(adapters);

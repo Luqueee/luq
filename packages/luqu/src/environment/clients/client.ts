@@ -1,11 +1,13 @@
 import type { HttpContract } from '@luqu/contracts';
 import type { DatabaseSchema, Resource } from '@luqu/runtime';
+import { isGenerated } from '../../client-manifest';
+import type { Generated } from '../../client-manifest';
 import { databaseClient } from './database';
 import { httpClient } from './http';
 
 /** What a binding can add next to the outputs of its resource. */
 export interface ClientOptions {
-  readonly contract?: HttpContract;
+  readonly contract?: HttpContract | Generated<unknown>;
   readonly schema?: DatabaseSchema;
 }
 
@@ -17,6 +19,16 @@ export type ClientFactory = (
 
 /** The client factory of a binding's options, if it asked for one. */
 export function clientOf(options: ClientOptions | undefined): ClientFactory | undefined {
+  if (isGenerated(options?.contract)) {
+    const { service } = options.contract;
+    return async (outputs) => {
+      if (outputs['url'] === undefined)
+        throw new TypeError('A resource with a contract needs a url');
+      // Loading here keeps the HTTP adapter out of a cold import.
+      const { bindService } = await import('../../client-manifest');
+      return bindService(outputs['url'], service);
+    };
+  }
   if (options?.contract) return httpClient(options.contract);
   if (options?.schema) return databaseClient(options.schema);
   return undefined;

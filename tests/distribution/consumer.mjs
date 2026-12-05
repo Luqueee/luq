@@ -15,6 +15,7 @@ import {
   schemaKeys,
   generateOpenApi,
   generateProjectClients,
+  generateServiceContract,
 } from '@luqu/codegen';
 import { defineProject, defineHttpContract as facadeContract, defineTestConfig } from 'luqu';
 import { checkProjects, generateProjects, testProjects } from 'luqu/cli';
@@ -130,6 +131,7 @@ try {
   const projectClients = await generateProjectClients('checkout', { api: imported });
   assert.match(projectClients.manifest, /"method": "GET"[\s\S]*"params"/);
   assert.match(projectClients.declarations, /path: /);
+  assert.match(await generateServiceContract('checkout', imported), /generated<Client>/);
   const config = defineTestConfig({
     projects: {
       checkout: { include: ['missing.test.ts'], services: {} },

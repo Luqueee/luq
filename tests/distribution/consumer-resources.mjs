@@ -11,6 +11,7 @@ import {
 import {
   container as facadeContainer,
   external as facadeExternal,
+  generated,
   handle as facadeHandle,
   LuquError as FacadeLuquError,
   luqu,
@@ -58,6 +59,7 @@ for (const runner of [vitest, nodeTest])
 assert.ok([CycleError, ResourceError].every((type) => type.prototype instanceof LuquError));
 assert.equal(new LuquError('x', 'y').code, 'x');
 assert.equal(FacadeLuquError, LuquError);
+assert.equal(typeof generated, 'function');
 assert.deepEqual(plan({}), []);
 assert.equal(await withSession({}, async (session) => Object.keys(session.outputs).length), 0);
 

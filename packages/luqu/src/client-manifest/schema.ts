@@ -36,3 +36,34 @@ export type BodySpec = typeof body.Type;
 export type ManifestOperation = typeof operation.Type;
 export type ManifestService = typeof service.Type;
 export const decodeManifest = Schema.decodeUnknownSync(manifest, { onExcessProperty: 'error' });
+
+const generatedBrand = Symbol('luqu.generated');
+
+/** A validated service manifest carrying the generated client type. */
+export interface Generated<Client> {
+  readonly [generatedBrand]: true;
+  readonly service: ManifestService;
+  readonly client?: Client;
+}
+
+/**
+ * Validates a generated service manifest for `Luqu.bind`.
+ * @typeParam Client - The generated client interface.
+ * @param value - The service manifest.
+ * @returns A branded generated contract.
+ * @throws If the manifest has an invalid shape.
+ * @example
+ * ```ts
+ * const contract = generated<MyClient>({ definitions: {}, operations: [] });
+ * ```
+ */
+export function generated<Client>(value: ManifestService): Generated<Client> {
+  return {
+    [generatedBrand]: true,
+    service: Schema.decodeUnknownSync(service, { onExcessProperty: 'error' })(value),
+  };
+}
+
+export function isGenerated(value: unknown): value is Generated<unknown> {
+  return typeof value === 'object' && value !== null && generatedBrand in value;
+}

@@ -26,7 +26,7 @@ export declare function generateClient(input: PortableHttpContract): Promise<Gen
 export { generateClient } from './generate.js';
 export type { GeneratedArtifacts } from './generate.js';
 export { checkGenerated, writeGenerated } from './artifacts.js';
-export { generateProjectClients } from './project-clients.js';
+export { generateProjectClients, generateServiceContract } from './project-clients.js';
 export type { GeneratedProjectClients } from './project-clients.js';
 export { generateOpenApi } from './openapi.js';
 ```
@@ -42,27 +42,40 @@ export declare function generateOpenApi(contract: PortableHttpContract, title: s
 
 ## dist/generation/http/project-clients.d.ts
 
-```text
+````text
 import type { PortableHttpContract } from '@luqu/contracts';
 export interface GeneratedProjectClients {
     readonly manifest: string;
     readonly declarations: string;
 }
+/**
+ * Generate a TypeScript contract for a bound service.
+ *
+ * @param name - Binding name used in the generated header and errors.
+ * @param contract - Discovered portable HTTP contract.
+ * @returns The complete generated TypeScript file, ending with a newline.
+ * @throws If the contract cannot be represented by a generated client.
+ * @example
+ * ```ts
+ * const text = await generateServiceContract('api', portableContract);
+ * ```
+ */
+export declare function generateServiceContract(name: string, contract: PortableHttpContract): Promise<string>;
 /** Generate a project manifest and Vitest declaration from the same confirmed HTTP contracts. */
 export declare function generateProjectClients(project: string, contracts: Readonly<Record<string, PortableHttpContract>>): Promise<GeneratedProjectClients>;
-```
+````
 
 ## dist/generation/index.d.ts
 
 ```text
-export { checkGenerated, generateClient, generateOpenApi, generateProjectClients, writeGenerated, } from './http/index.js';
+export { checkGenerated, generateClient, generateOpenApi, generateProjectClients, generateServiceContract, writeGenerated, } from './http/index.js';
 export type { GeneratedArtifacts, GeneratedProjectClients } from './http/index.js';
 ```
 
 ## dist/index.d.ts
 
 ```text
-export { checkGenerated, generateClient, generateOpenApi, generateProjectClients, writeGenerated, } from './generation/index.js';
+export { checkGenerated, generateClient, generateOpenApi, generateProjectClients, generateServiceContract, writeGenerated, } from './generation/index.js';
 export type { GeneratedArtifacts, GeneratedProjectClients } from './generation/index.js';
 export { bundleSchemas, listKeys, mapKeys, scalarKeys, schemaKeys } from './schemas/index.js';
 ```
