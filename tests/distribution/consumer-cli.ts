@@ -6,6 +6,16 @@ import type {
   CommandOptions,
   GeneratedProject,
 } from 'luqu/cli';
+import type {
+  compose,
+  renderInfra,
+  ComposeDiagnostic,
+  ComposeError,
+  ComposeImporter,
+  ComposeInput,
+  ComposeOptions,
+  Services,
+} from '@luqu/compose';
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never;
 
@@ -16,3 +26,17 @@ export const generateOptions: Same<
 > = true;
 export const checkOptions: Same<Parameters<typeof checkProjects>[0], CommandOptions | undefined> =
   true;
+
+export type ComposeExports = [
+  typeof compose,
+  typeof renderInfra,
+  typeof ComposeError,
+  ComposeDiagnostic,
+  ComposeInput,
+  ComposeOptions,
+  Services,
+];
+export const composeImporter: Same<
+  ComposeImporter<{ db: { host: string } }>['resources']['db']['config'],
+  unknown
+> = true;

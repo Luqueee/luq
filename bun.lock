@@ -8,6 +8,7 @@
         "@effect/vitest": "4.2.0",
         "@luqu/codegen": "workspace:*",
         "@luqu/compiler": "workspace:*",
+        "@luqu/compose": "workspace:*",
         "@luqu/containers": "workspace:*",
         "@luqu/contracts": "workspace:*",
         "@luqu/core": "workspace:*",
@@ -33,6 +34,15 @@
         "typescript": "6.0.3",
         "vitest": "5.1.2",
         "zod": "4.6.7",
+      },
+    },
+    "packages/adapters/compose": {
+      "name": "@luqu/compose",
+      "version": "0.0.0",
+      "dependencies": {
+        "@luqu/runtime": "workspace:*",
+        "effect": "4.2.0",
+        "yaml": "2.8.2",
       },
     },
     "packages/adapters/http": {
@@ -75,10 +85,12 @@
       },
       "peerDependencies": {
         "dockerode": "^5.0.1",
+        "pg": "^8.23.1",
         "testcontainers": "12.2.2",
       },
       "optionalPeers": [
         "dockerode",
+        "pg",
         "testcontainers",
       ],
     },
@@ -128,6 +140,7 @@
       },
       "dependencies": {
         "@luqu/codegen": "workspace:*",
+        "@luqu/compose": "workspace:*",
         "@luqu/contracts": "workspace:*",
         "@luqu/core": "workspace:*",
         "@luqu/discovery": "workspace:*",
@@ -201,6 +214,8 @@
     "@luqu/codegen": ["@luqu/codegen@workspace:packages/codegen"],
 
     "@luqu/compiler": ["@luqu/compiler@workspace:packages/compiler"],
+
+    "@luqu/compose": ["@luqu/compose@workspace:packages/adapters/compose"],
 
     "@luqu/containers": ["@luqu/containers@workspace:packages/containers"],
 

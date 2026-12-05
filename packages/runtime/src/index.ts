@@ -9,6 +9,7 @@ export type {
   Capabilities,
   Environment,
   Handle,
+  Importer,
   Lease,
   Provider,
   Ref,

@@ -34,6 +34,7 @@ export type {
   ColumnType,
   DatabaseClient,
   DatabaseSchema,
+  Importer,
   Key,
   Row,
   SchemaSource,

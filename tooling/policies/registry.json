@@ -106,6 +106,20 @@
       ]
     },
     {
+      "name": "@luqu/compose",
+      "profile": "integration",
+      "path": "packages/adapters/compose",
+      "dependencies": ["@luqu/runtime"],
+      "entryPoints": ["packages/adapters/compose/src/index.ts"],
+      "modules": [
+        "@luqu/compose/topology",
+        "@luqu/compose/source",
+        "@luqu/compose/infra",
+        "@luqu/compose/stack",
+        "@luqu/compose/importer"
+      ]
+    },
+    {
       "name": "@luqu/runtime",
       "profile": "engine",
       "path": "packages/runtime",
@@ -132,7 +146,8 @@
         "@luqu/discovery-ts",
         "@luqu/codegen",
         "@luqu/http",
-        "@luqu/runtime"
+        "@luqu/runtime",
+        "@luqu/compose"
       ],
       "entryPoints": [
         "packages/luqu/src/index.ts",
@@ -441,6 +456,56 @@
       "allowedModules": []
     },
     {
+      "id": "@luqu/compose/topology",
+      "package": "@luqu/compose",
+      "path": "packages/adapters/compose/src/topology",
+      "entryPoints": ["packages/adapters/compose/src/topology/index.ts"],
+      "allowedModules": [],
+      "pure": true
+    },
+    {
+      "id": "@luqu/compose/source",
+      "package": "@luqu/compose",
+      "path": "packages/adapters/compose/src/source",
+      "entryPoints": ["packages/adapters/compose/src/source/index.ts"],
+      "allowedModules": ["@luqu/compose/topology"],
+      "effectExecution": true
+    },
+    {
+      "id": "@luqu/compose/infra",
+      "package": "@luqu/compose",
+      "path": "packages/adapters/compose/src/infra",
+      "entryPoints": ["packages/adapters/compose/src/infra/index.ts"],
+      "allowedModules": ["@luqu/compose/topology"],
+      "pure": true
+    },
+    {
+      "id": "@luqu/compose/stack",
+      "package": "@luqu/compose",
+      "path": "packages/adapters/compose/src/stack",
+      "entryPoints": ["packages/adapters/compose/src/stack/index.ts"],
+      "allowedModules": [
+        "@luqu/compose/topology",
+        "@luqu/runtime/resources",
+        "@luqu/runtime/providers"
+      ],
+      "effectExecution": true
+    },
+    {
+      "id": "@luqu/compose/importer",
+      "package": "@luqu/compose",
+      "path": "packages/adapters/compose/src/importer",
+      "entryPoints": ["packages/adapters/compose/src/importer/index.ts"],
+      "allowedModules": [
+        "@luqu/compose/topology",
+        "@luqu/compose/source",
+        "@luqu/compose/infra",
+        "@luqu/compose/stack",
+        "@luqu/runtime/resources"
+      ],
+      "effectExecution": true
+    },
+    {
       "id": "@luqu/runtime/processes",
       "package": "@luqu/runtime",
       "path": "packages/runtime/src/processes",
@@ -554,7 +619,9 @@
         "luqu/config",
         "luqu/cli/cache",
         "@luqu/discovery-ts/frameworks/fastify",
-        "luqu/environment"
+        "luqu/environment",
+        "@luqu/compose/importer",
+        "@luqu/compose/infra"
       ]
     },
     {

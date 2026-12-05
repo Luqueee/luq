@@ -19,6 +19,7 @@ import type {
   ColumnType as FacadeColumnType,
   DatabaseClient as FacadeDatabaseClient,
   DatabaseSchema as FacadeDatabaseSchema,
+  Importer as FacadeImporter,
   Key as FacadeKey,
   Where as FacadeWhere,
   SchemaSource as FacadeSchemaSource,
@@ -88,6 +89,7 @@ import type {
   Where,
   Environment,
   Handle,
+  Importer,
   Lease,
   Provider,
   Ref,
@@ -120,6 +122,7 @@ export const facadeSchema: Same<
     FacadeDatabaseClient<{ users: Users }>,
     FacadeKey<Users>,
     FacadeWhere<Users>,
+    FacadeImporter,
     Row<Users>,
   ],
   [
@@ -131,6 +134,7 @@ export const facadeSchema: Same<
     DatabaseClient<{ users: Users }>,
     Key<Users>,
     Where<Users>,
+    Importer,
     RuntimeRow<Users>,
   ]
 > = true;

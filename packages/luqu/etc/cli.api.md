@@ -42,6 +42,16 @@ export declare function introspectProject(options: CommandOptions & {
     readonly name: string;
     readonly check: boolean;
 }): Promise<void>;
+/**
+ * Reads Compose files without starting anything and writes the typed outline of their services to
+ * `.luqu/<name>/infra.ts` (`luqu compose <name> <file>...`); with `check` it only compares.
+ */
+export declare function composeInfra(options: {
+    readonly cwd?: string;
+    readonly name: string;
+    readonly files: readonly string[];
+    readonly check: boolean;
+}): Promise<void>;
 ```
 
 ## dist/cli/index.d.ts

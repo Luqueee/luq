@@ -1,4 +1,10 @@
-import type { ContainerPlugin, DatabaseClient, DatabaseSchema, Resource } from '@luqu/runtime';
+import type {
+  ContainerPlugin,
+  DatabaseClient,
+  DatabaseSchema,
+  Importer,
+  Resource,
+} from '@luqu/runtime';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import type {
@@ -46,6 +52,21 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * @throws If the capability is already registered here. A child made with `Luqu.with` can replace it.
    */
   use(plugin: ContainerPlugin): Luqu<B>;
+  /**
+   * Binds every resource an importer describes, each under its own name.
+   *
+   * @typeParam O - The outputs of each imported resource, by name.
+   * @param importer - What describes the resources, for example `compose('./compose.yaml')` from `@luqu/compose`.
+   * @returns A new `Luqu` that knows every imported name and its outputs.
+   * @throws If an imported name is already bound.
+   * @example
+   * ```ts
+   * luqu.use(compose<Infra>('./compose.yaml')).bind('api', ({ db }) => service({ ..., env: { DB: ref(db, 'port') } }));
+   * ```
+   */
+  use<const O extends Record<string, Record<string, string>>>(
+    importer: Importer<O>,
+  ): Luqu<B & { readonly [K in keyof O & string]: ResourceBinding<O[K]> }>;
   /**
    * Declares a resource under a name.
    *
