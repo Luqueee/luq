@@ -1,10 +1,4 @@
-import type {
-  ContainerPlugin,
-  DatabaseClient,
-  DatabaseSchema,
-  Importer,
-  Resource,
-} from '@luqu/runtime';
+import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import type {
@@ -51,7 +45,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * @returns A new `Luqu` with the capability; this one is unchanged.
    * @throws If the capability is already registered here. A child made with `Luqu.with` can replace it.
    */
-  use(plugin: ContainerPlugin): Luqu<B>;
+  use(plugin: Plugin): Luqu<B>;
   /**
    * Binds every resource an importer describes, each under its own name.
    *
@@ -177,8 +171,5 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * const staging = lq.with({ db: external({ url: process.env.DATABASE_URL ?? '' }) });
    * ```
    */
-  with(
-    overrides: Overrides<B>,
-    options?: { readonly plugins?: readonly ContainerPlugin[] },
-  ): Luqu<B>;
+  with(overrides: Overrides<B>, options?: { readonly plugins?: readonly Plugin[] }): Luqu<B>;
 }

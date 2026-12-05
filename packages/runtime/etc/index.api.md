@@ -258,7 +258,7 @@ export type { ServiceOptions, ServiceProcess } from './processes/index.js';
 export { container, external } from './providers/index.js';
 export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers/index.js';
 export { LuquError, handle, isRow, ref } from './resources/index.js';
-export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Provider, Ref, ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Resource, ResourceRef, Row, SchemaSource, TableSchema, Where, } from './resources/index.js';
+export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Plugin, Provider, Ref, ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Resource, ResourceRef, Row, SchemaSource, TableSchema, Where, } from './resources/index.js';
 export { CycleError, plan, select } from './graph/index.js';
 export { ResourceError, withSession } from './execution/index.js';
 export type { Session, SessionOptions } from './execution/index.js';
@@ -525,7 +525,7 @@ export { LuquError } from './errors.js';
 export { handle, ref, refTarget } from './reference.js';
 export { isRow } from './schema.js';
 export type { ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Row, SchemaSource, TableSchema, Where, } from './schema.js';
-export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Provider, Ref, Resource, ResourceRef, } from './model.js';
+export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Plugin, Provider, Ref, Resource, ResourceRef, } from './model.js';
 ```
 
 ## dist/resources/model.d.ts
@@ -543,6 +543,17 @@ export interface Capabilities {
     /** Where containers run, for example the result of `docker()` from `@luqu/containers`. */
     readonly containers?: ContainerRuntime;
 }
+/**
+ * A capability, tagged with the name it is registered under in {@link Capabilities}.
+ *
+ * @remarks `Luqu.use` registers it there, so a new capability is a new key of `Capabilities`; `use`
+ * needs no change.
+ */
+export type Plugin = {
+    readonly [K in keyof Capabilities]-?: NonNullable<Capabilities[K]> & {
+        readonly capability: K;
+    };
+}[keyof Capabilities];
 /** What a provider receives when the session acquires one resource. */
 export interface AcquireContext {
     /** The key the resource has in the environment. */

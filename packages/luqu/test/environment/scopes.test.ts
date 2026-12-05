@@ -36,10 +36,10 @@ describe('scopes', () => {
   it('builds each value in its own scope and disposes it there, innermost first', async () => {
     const log: string[] = [];
     const lq = counted(log);
-    const session = await lq.scope('session', ['db', 'client', 'user']);
-    const suite = await session.scope('suite', ['db', 'client', 'user']);
-    const first = await suite.scope('test', ['user']);
-    const second = await suite.scope('test', ['user']);
+    const session = await lq.session(['db', 'client', 'user']);
+    const suite = await session.suite(['db', 'client', 'user']);
+    const first = await suite.test(['user']);
+    const second = await suite.test(['user']);
     expect(first.values.user.via).toBe('postgres://db');
     expect(first.values.user).not.toBe(second.values.user);
     await first.close();
@@ -51,10 +51,10 @@ describe('scopes', () => {
   it('does not rebuild a suite value for each test', async () => {
     const log: string[] = [];
     const lq = counted(log);
-    const session = await lq.scope('session', ['user']);
-    const suite = await session.scope('suite', ['user']);
-    const a = await suite.scope('test', ['user']);
-    const b = await suite.scope('test', ['user']);
+    const session = await lq.session(['user']);
+    const suite = await session.suite(['user']);
+    const a = await suite.test(['user']);
+    const b = await suite.test(['user']);
     expect(a.values.user.via).toBe(b.values.user.via);
     expect(log).toEqual([]);
     await session.close();
@@ -86,13 +86,13 @@ describe('scopes', () => {
     const withDb = luqu.bind('db', external({ url: 'u' })).value('c', () => 1, {
       scope: 'suite',
     });
-    const session = await withDb.scope('session', ['db']);
-    await expect(session.scope('suite', ['c'])).resolves.toBeDefined();
+    const session = await withDb.session(['db']);
+    await expect(session.suite(['c'])).resolves.toBeDefined();
     const narrow = await luqu
       .bind('db', external({ url: 'u' }))
       .value('x', ({ db }) => db.url, { scope: 'test', needs: ['db'] })
-      .scope('session', []);
-    await expect(narrow.scope('test', ['x'])).rejects.toThrow('was not acquired by the session');
+      .session([]);
+    await expect(narrow.test(['x'])).rejects.toThrow('was not acquired by the session');
   });
 
   it('keeps a failed factory from leaking what was already built', async () => {

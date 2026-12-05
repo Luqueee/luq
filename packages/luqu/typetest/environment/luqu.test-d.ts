@@ -52,12 +52,15 @@ luqu
   // @ts-expect-error -- a suite value cannot need a test value: it lives longer
   .value('perSuite', () => 2, { scope: 'suite', needs: ['perTest'] });
 
-const session = await lq.scope('session', ['api']);
-const test = await session.scope('test', ['api']);
+const session = await lq.session(['api']);
+const test = await session.test(['api']);
 expectTypeOf(test.values.api).toEqualTypeOf<Readonly<{ url: string }>>();
 
-// @ts-expect-error -- 'session' is the only scope a project opens directly
-void lq.scope('test', ['api']);
+// @ts-expect-error -- a project opens a session directly; suites and tests are opened inside it
+void lq.suite(['api']);
+
+// @ts-expect-error -- a test scope has nothing inside it
+void test.test(['api']);
 
 // A contract adds a typed `client` to the outputs of the service.
 const users = http.define({

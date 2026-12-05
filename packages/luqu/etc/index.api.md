@@ -156,7 +156,7 @@ export type NoBindings = {
 /**
  * One open level of a run. Closing it releases what it opened, in reverse order.
  *
- * @remarks `AsyncDisposable`: `await using scope = await lq.scope('session', [...])` closes it for you.
+ * @remarks `AsyncDisposable`: `await using scope = await lq.session([...])` closes it for you.
  */
 export interface Scope<B extends Bindings, N extends string> extends AsyncDisposable {
     /** Which level this is. */
@@ -164,23 +164,49 @@ export interface Scope<B extends Bindings, N extends string> extends AsyncDispos
     /** The requested bindings that exist at this level or an enclosing one. */
     readonly values: Selected<B, N>;
     /**
-     * Opens a shorter-lived scope inside this one. It builds only the values of its own kind and
-     * reuses everything an enclosing scope opened.
-     *
-     * @param kind - `suite` or `test`; it must be shorter-lived than this scope.
-     * @param names - The bindings wanted; their resources must have been acquired by the session.
-     * @throws If a binding of a longer-lived scope was not opened by an enclosing scope.
-     * @example
-     * ```ts
-     * const test = await suite.scope('test', ['user']);
-     * ```
-     */
-    scope<const M extends readonly Names<B>[]>(kind: 'suite' | 'test', names: M): Promise<Scope<B, M[number]>>;
-    /**
      * Closes the open scopes inside this one, then releases what this one opened, in reverse order.
      * Calling it again returns the same result. If several cleanups fail, the errors are aggregated.
      */
     close(): Promise<void>;
+}
+/** The longest-lived scope, opened with `Luqu.session`: one per run. */
+export interface SessionScope<B extends Bindings, N extends string> extends Scope<B, N> {
+    /**
+     * Opens the scope of one test file inside this session. It builds only the `suite` values and
+     * reuses what the session opened.
+     *
+     * @param names - The bindings wanted; their resources must have been acquired by the session.
+     * @returns The suite scope; close it (or `await using`) when the file ends.
+     * @throws If a binding of a longer-lived scope was not opened by the session.
+     * @example
+     * ```ts
+     * const suite = await session.suite(['db', 'users']);
+     * ```
+     */
+    suite<const M extends readonly Names<B>[]>(names: M): Promise<SuiteScope<B, M[number]>>;
+    /**
+     * Opens the scope of one test directly inside this session; every `test` value is built fresh.
+     *
+     * @param names - The bindings wanted.
+     * @returns The test scope; close it when the test ends.
+     * @throws Like {@link SessionScope.suite}.
+     */
+    test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
+}
+/** The scope of one test file, opened with `SessionScope.suite`. */
+export interface SuiteScope<B extends Bindings, N extends string> extends Scope<B, N> {
+    /**
+     * Opens the scope of one test: every `test` value is built fresh and released with it.
+     *
+     * @param names - The bindings wanted; their resources must have been acquired by the session.
+     * @returns The test scope; close it (or `await using`) when the test ends.
+     * @throws If a binding of a longer-lived scope was not opened by an enclosing scope.
+     * @example
+     * ```ts
+     * const test = await suite.test(['user']);
+     * ```
+     */
+    test<const M extends readonly Names<B>[]>(names: M): Promise<Scope<B, M[number]>>;
 }
 export {};
 ````
@@ -189,7 +215,7 @@ export {};
 
 ```text
 export { luqu } from './luqu.js';
-export type { Bindings, ClientBinding, Handles, Host, Names, ResourceBinding, Scope, ScopeKind, SessionOutputs, Selected, StartOptions, ValueBinding, ValueOf, ValueOptions, Values, } from './bindings.js';
+export type { Bindings, ClientBinding, Handles, Host, Names, ResourceBinding, Scope, SessionScope, SuiteScope, ScopeKind, SessionOutputs, Selected, StartOptions, ValueBinding, ValueOf, ValueOptions, Values, } from './bindings.js';
 export type { Luqu } from './model.js';
 export type { LuquRegister, LuquTest, LuquTestOptions, Runner, RunnerTest } from './runner.js';
 ```
@@ -260,7 +286,7 @@ export declare const luqu: Luqu;
 ## dist/environment/model.d.ts
 
 ````text
-import type { ContainerPlugin, DatabaseClient, DatabaseSchema, Importer, Resource } from '@luqu/runtime';
+import type { DatabaseClient, DatabaseSchema, Importer, Plugin, Resource } from '@luqu/runtime';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
 import type { Bindings, ClientBinding, Handles, NoBindings, OutputsOf, Overrides, ResourceBinding, ScopeKind, ValueBinding, ValueOptions, Values } from './bindings.js';
@@ -294,7 +320,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      * @returns A new `Luqu` with the capability; this one is unchanged.
      * @throws If the capability is already registered here. A child made with `Luqu.with` can replace it.
      */
-    use(plugin: ContainerPlugin): Luqu<B>;
+    use(plugin: Plugin): Luqu<B>;
     /**
      * Binds every resource an importer describes, each under its own name.
      *
@@ -414,7 +440,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
      * ```
      */
     with(overrides: Overrides<B>, options?: {
-        readonly plugins?: readonly ContainerPlugin[];
+        readonly plugins?: readonly Plugin[];
     }): Luqu<B>;
 }
 ````
@@ -422,7 +448,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
 ## dist/environment/runner.d.ts
 
 ````text
-import type { Bindings, Host, Names, Scope, Selected, SessionOutputs, StartOptions } from './bindings.js';
+import type { Bindings, Host, Names, Selected, SessionScope, SessionOutputs, StartOptions } from './bindings.js';
 import type { IntrospectOptions, IntrospectResult } from './introspect/index.js';
 /** Declares one test in a runner: its name, the runner's own options and its body. */
 export type RunnerTest<O extends object> = (name: string, options: O, fn: () => unknown) => unknown;
@@ -462,9 +488,9 @@ export interface LuquTest<B extends Bindings, O extends object> extends LuquRegi
 }
 /** The part of a `Luqu` that connects it to a runner: opening the session scope. */
 interface Attachable<B extends Bindings> {
-    scope(kind: 'session', names: readonly Names<B>[], options: {
+    session(names: readonly Names<B>[], options: {
         readonly outputs: SessionOutputs;
-    }): Promise<Scope<B, Names<B>>>;
+    }): Promise<SessionScope<B, Names<B>>>;
 }
 /** Connects a project to a runner; see `Luqu.test`. */
 export declare function createTest<B extends Bindings, O extends object>(lq: Attachable<B>, runner: Runner<O>): LuquTest<B, O>;
@@ -501,8 +527,7 @@ export interface Running<B extends Bindings> {
      * Acquires resources and nothing else, for a process that runs tests elsewhere.
      *
      * A test runner with workers acquires the infrastructure once in its main process, hands
-     * the `outputs` of the {@link Host} to the workers, and each worker attaches with `scope('session', names,
-     * { outputs })`. Values are never acquired here: they are built where the tests run.
+     * the `outputs` of the {@link Host} to the workers, and each worker attaches with `session(names, { outputs })`. Values are never acquired here: they are built where the tests run.
      *
      * @param names - Bindings to acquire, with what they need; every resource when omitted.
      * @param options - Cancellation.
@@ -517,12 +542,11 @@ export interface Running<B extends Bindings> {
     host(names?: readonly Names<B>[], options?: Pick<StartOptions, 'signal'>): Promise<Host>;
     /**
      * Opens the longest-lived scope: acquires the resources `names` need and builds their session
-     * values. Open shorter-lived scopes inside it with `Scope.scope`.
+     * values. Open shorter-lived scopes inside it with `SessionScope.suite` and `.test`.
      *
      * It is what a test-runner integration uses: one session per run, a suite scope per file, a test
      * scope per test.
      *
-     * @param kind - Always `'session'`; shorter scopes are opened from the result.
      * @param names - The bindings to open. Include everything any test inside will ask for.
      * @param options - Cancellation, and `outputs` to attach to resources a `Luqu.host` already
      * acquired instead of acquiring them.
@@ -530,13 +554,13 @@ export interface Running<B extends Bindings> {
      * @throws Like `Luqu.start`.
      * @example
      * ```ts
-     * await using session = await lq.scope('session', ['db', 'users']);
-     * const suite = await session.scope('suite', ['db', 'users']);
-     * const test = await suite.scope('test', ['users']);
+     * await using session = await lq.session(['db', 'users']);
+     * const suite = await session.suite(['db', 'users']);
+     * const test = await suite.test(['users']);
      * await test.close();
      * ```
      */
-    scope<const N extends readonly Names<B>[]>(kind: 'session', names: N, options?: StartOptions): Promise<Scope<B, N[number]>>;
+    session<const N extends readonly Names<B>[]>(names: N, options?: StartOptions): Promise<SessionScope<B, N[number]>>;
     /**
      * Connects the project to a test runner and returns its `test` function.
      *
@@ -583,8 +607,8 @@ export type { GetOperation, HttpContract } from '@luqu/contracts';
 export { defineTestConfig } from './config/index.js';
 export type { LuquConfig, LuquSources } from './config/index.js';
 export { luqu } from './environment/index.js';
-export type { Bindings, Handles, Host, Names, Luqu, ClientBinding, LuquRegister, LuquTest, LuquTestOptions, Runner, RunnerTest, ResourceBinding, Scope, ScopeKind, SessionOutputs, Selected, StartOptions, ValueBinding, ValueOf, ValueOptions, Values, } from './environment/index.js';
+export type { Bindings, Handles, Host, Names, Luqu, ClientBinding, LuquRegister, LuquTest, LuquTestOptions, Runner, RunnerTest, ResourceBinding, Scope, SessionScope, SuiteScope, ScopeKind, SessionOutputs, Selected, StartOptions, ValueBinding, ValueOf, ValueOptions, Values, } from './environment/index.js';
 export { LuquError, container, external, handle, ref, service } from '@luqu/runtime';
-export type { ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Importer, Key, Row, SchemaSource, TableSchema, Where, } from '@luqu/runtime';
+export type { ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Importer, Plugin, Key, Row, SchemaSource, TableSchema, Where, } from '@luqu/runtime';
 export type { IntrospectOptions, IntrospectResult } from './environment/introspect/index.js';
 ```

@@ -11,6 +11,7 @@ export type {
   Handle,
   Importer,
   Lease,
+  Plugin,
   Provider,
   Ref,
   ColumnSchema,

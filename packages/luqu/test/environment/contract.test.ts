@@ -49,7 +49,7 @@ describe('a resource bound with a contract', () => {
   it('builds the client in a worker that only attaches to outputs', async () => {
     const lq = luqu.bind('api', external({ url }), { contract });
     await using host = await lq.host();
-    await using session = await lq.scope('session', ['api'], { outputs: host.outputs });
+    await using session = await lq.session(['api'], { outputs: host.outputs });
     expect(await session.values.api.client.call('hello')).toBe('world');
   });
 });
