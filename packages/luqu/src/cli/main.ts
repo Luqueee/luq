@@ -7,13 +7,14 @@ import {
 } from './commands';
 
 const usage =
-  'Usage: luqu <generate [name] [--check]|test [--runner=vitest|node:test] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]>';
+  'Usage: luqu <generate [name] [--check]|test [--runner=vitest|node:test] [--only=<binding>,...] [file...]|introspect <name> [--check]|compose <name> <file>... [--check]>';
 const runners = ['vitest', 'node:test'] as const;
 const runnerFlag = '--runner=';
+const onlyFlag = '--only=';
 /** What each command accepts: the `--check` flag, the `--runner` flag and how many names. */
 const accepts = {
   generate: { check: true, runner: false, names: [0, 1] },
-  test: { check: false, runner: true, names: [0, Infinity] },
+  test: { check: false, runner: true, only: true, names: [0, Infinity] },
   introspect: { check: true, runner: false, names: [1, 1] },
   compose: { check: true, runner: false, names: [2, Infinity] },
 } as const;
@@ -29,27 +30,45 @@ function runnerOf(rest: readonly string[]) {
   return runner;
 }
 
+function onlyOf(rest: readonly string[]) {
+  const flag = rest.find((argument) => argument.startsWith(onlyFlag));
+  const only = flag?.slice(onlyFlag.length).split(',');
+  if (only?.some((name) => name === '')) throw new Error(usage);
+  return only;
+}
+
+/** Whether the command accepts each flag that was given (`--check` at most once). */
+function allowed(
+  rule: (typeof accepts)[keyof typeof accepts],
+  flags: { readonly check: number; readonly runner: boolean; readonly only: boolean },
+): boolean {
+  return (
+    flags.check <= (rule.check ? 1 : 0) &&
+    (rule.runner || !flags.runner) &&
+    ('only' in rule || !flags.only)
+  );
+}
+
 function parse(args: readonly string[]) {
   const [command, ...rest] = args;
   if (!isCommand(command)) throw new Error(usage);
   const rule = accepts[command];
   const runner = runnerOf(rest);
-  const names = rest.filter((arg) => arg !== '--check' && !arg.startsWith(runnerFlag));
+  const only = onlyOf(rest);
+  const names = rest.filter(
+    (arg) => arg !== '--check' && !arg.startsWith(runnerFlag) && !arg.startsWith(onlyFlag),
+  );
   const checks = rest.filter((arg) => arg === '--check').length;
   const [min, max] = rule.names;
-  if (
-    checks > (rule.check ? 1 : 0) ||
-    (runner && !rule.runner) ||
-    names.length < min ||
-    names.length > max
-  )
-    throw new Error(usage);
+  const flags = { check: checks, runner: runner !== undefined, only: only !== undefined };
+  if (!allowed(rule, flags) || names.length < min || names.length > max) throw new Error(usage);
   const files = command === 'test' ? names : names.slice(1);
   return {
     command,
     check: checks > 0,
     project: command === 'test' ? undefined : names[0],
     runner,
+    only,
     files,
   };
 }
@@ -70,12 +89,13 @@ async function generate(options: Parameters<typeof generateProjects>[0], check: 
 }
 
 export async function main(args: readonly string[], signal: AbortSignal): Promise<void> {
-  const { command, check, project, runner, files } = parse(args);
+  const { command, check, project, runner, only, files } = parse(args);
   if (command === 'compose') return composeInfra({ name: project ?? '', files, check });
   if (command === 'introspect') return introspectProject({ signal, name: project ?? '', check });
   const options = {
     signal,
     files,
+    ...(only === undefined ? {} : { only }),
     ...(project === undefined ? {} : { project }),
     ...(runner === undefined ? {} : { runner }),
   };
