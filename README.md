@@ -28,7 +28,8 @@ For CLI project configuration and third-party framework source adapters, see the
 ## Explore
 
 - [Examples](examples/) — runnable projects: the `luqu` object, a manual HTTP contract and a real Postgres in Docker.
-- [Specification](docs/specification/LUQU-SPECIFICATION.md) — product vision and engineering requirements.
+- [Behavior specifications](openspec/specs/) — implemented capability requirements and scenarios.
+- [Product and engineering baseline](docs/specification/LUQU-SPECIFICATION.md) — product direction, engineering requirements and future work.
 - [Architecture decisions](docs/decisions/) — accepted decisions and implementation boundaries.
 - [Contributor instructions](AGENTS.md) — module boundaries, naming and verification.
 
@@ -41,7 +42,16 @@ bun install --frozen-lockfile
 bun run verify:fast
 ```
 
-`verify:fast` runs the repository's build, formatting, architecture, API, lint, type and test checks. Public API changes require maintainer review; the check fails until approved baselines are updated. See the [foundation decision](docs/decisions/0001-engineering-foundation.md) and [Phase 0 plan](docs/decisions/0002-phase-zero-plan.md) for the accepted foundation and repository protection deviation.
+`verify:fast` runs the repository's build, formatting, architecture, OpenSpec, API, lint, type and test checks. Public API changes require maintainer review; the check fails until approved baselines are updated. See the [foundation decision](docs/decisions/0001-engineering-foundation.md) and [Phase 0 plan](docs/decisions/0002-phase-zero-plan.md) for the accepted foundation and repository protection deviation.
+
+For behavior changes, use the project-local OpenSpec skills: explore the change,
+propose its capability deltas and `plan.md`, then apply one verified phase at a
+time. Review the result before syncing and archiving; approved ADRs and
+engineering policies remain authoritative in their own scope. Changes without
+behavioral deltas use `skip_specs: true` in their change metadata. Run
+`bun run check:specs` to validate the schema and specifications. Agent skills
+are installed in `.agents/skills/`; optional workflows such as verification can
+be installed through OpenSpec's profile configuration.
 
 For the sandboxed external project runner, see the [external tooling README](tooling/external/README.md).
 

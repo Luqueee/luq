@@ -1,6 +1,6 @@
 # Proposed Phase 1 HTTP contract design
 
-**Status: proposal, not approved or implemented.** The [canonical specification](../specification/LUQU-SPECIFICATION.md), especially §§3–6, 12, 21 and 23, and accepted [foundation](../decisions/0001-engineering-foundation.md) and [Phase 0](../decisions/0002-phase-zero-plan.md) decisions govern. This document proposes a concrete Phase 1 design and decisions for review; it does not close the Phase 0 gate, authorize new packages or change the specification. All APIs below except the explicitly identified current raw/manual example are illustrative future APIs, not promises of current exports.
+**Status: proposal, not approved or implemented.** The [behavior specifications](../../openspec/specs/), [product and engineering baseline](../specification/LUQU-SPECIFICATION.md), especially §§3–6, 12, 21 and 23, and accepted [foundation](../decisions/0001-engineering-foundation.md) and [Phase 0](../decisions/0002-phase-zero-plan.md) decisions govern. This document proposes a concrete Phase 1 design and decisions for review; it does not close the Phase 0 gate, authorize new packages or change the specification. All APIs below except the explicitly identified current raw/manual example are illustrative future APIs, not promises of current exports.
 
 ## Boundary and contract models
 

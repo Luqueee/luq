@@ -26,6 +26,7 @@
     "test:unit": "bun --bun vitest run --exclude 'examples/**'",
     "test:external": "bun tooling/external/src/runner/cli.ts",
     "check:architecture": "bun tooling/architecture/src/validation/check.ts",
+    "check:specs": "openspec schema validate luqu && openspec validate --all --strict",
     "check:api": "bun tooling/distribution/src/api/api.ts check",
     "propose:api": "bun tooling/distribution/src/api/api.ts propose",
     "scaffold:package": "bun tooling/scaffold/src/proposal/cli.ts package",
@@ -37,10 +38,11 @@
     "example:containers": "bun run build && cd examples/containers && node ../../packages/luqu/dist/cli/bin.js test",
     "example:compose": "bun run build && cd examples/compose && node ../../packages/luqu/dist/cli/bin.js compose stack compose.yaml && node ../../packages/luqu/dist/cli/bin.js compose stack compose.yaml --check && node ../../packages/luqu/dist/cli/bin.js test; status=$?; rm -rf .luqu; exit $status",
     "example:database": "bun run build && cd examples/database && node ../../packages/luqu/dist/cli/bin.js introspect db && cat .luqu/db/schema.ts && node ../../packages/luqu/dist/cli/bin.js introspect db --check; status=$?; rm -rf .luqu; exit $status",
-    "verify:fast": "bun run build && bun run format:check && bun run check:architecture && bun run check:api && bun run lint && bun run typecheck && bun run test:unit"
+    "verify:fast": "bun run build && bun run format:check && bun run check:architecture && bun run check:specs && bun run check:api && bun run lint && bun run typecheck && bun run test:unit"
   },
   "devDependencies": {
     "@effect/vitest": "4.2.0",
+    "@fission-ai/openspec": "2.3.0",
     "@luqu/codegen": "workspace:*",
     "@luqu/compiler": "workspace:*",
     "@luqu/compose": "workspace:*",
