@@ -77,3 +77,34 @@ it('fences declarations that contain code blocks with a longer fence', () => {
   expect(content).toContain('````text\n/**');
   expect(content).toContain('export declare const extra: number;\n````');
 });
+
+it('lists referenced declarations and leaves out helpers no export reaches', () => {
+  const root = fixture();
+  const dist = join(root, 'packages/example/dist');
+  writeFileSync(
+    join(dist, 'index.d.ts'),
+    "export { make } from './make.js';\nexport { x } from 'other';\n",
+  );
+  writeFileSync(
+    join(dist, 'make.d.ts'),
+    "import type { Hidden } from './hidden.js';\nexport declare function make(): Hidden;\nexport declare function secret(): void;\n",
+  );
+  writeFileSync(
+    join(dist, 'hidden.d.ts'),
+    'export interface Hidden { a: string }\nexport interface Unused { b: string }\n',
+  );
+  const other = join(root, 'packages/example/node_modules/other');
+  mkdirSync(other, { recursive: true });
+  writeFileSync(
+    join(other, 'package.json'),
+    JSON.stringify({ name: 'other', types: 'index.d.ts' }),
+  );
+  writeFileSync(join(other, 'index.d.ts'), 'export declare const x: number;\n');
+  const content = apiReports(root)[0]?.content ?? '';
+  expect(content).toContain('export declare function make(): Hidden;');
+  expect(content).toContain("export { x } from 'other';");
+  expect(content).toContain('## Referenced, not exported');
+  expect(content).toContain('export interface Hidden { a: string }');
+  expect(content).not.toContain('secret');
+  expect(content).not.toContain('Unused');
+});
