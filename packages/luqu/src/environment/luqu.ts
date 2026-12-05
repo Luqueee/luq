@@ -136,7 +136,7 @@ class Root<B extends Bindings> implements Luqu<B> {
   >(
     name: Name,
     factory: (values: Pick<Values<B, S>, Needs[number] & keyof Values<B, S>>) => V | Promise<V>,
-    options: ValueOptions<S, Needs>,
+    options: ValueOptions<S, Needs, Awaited<V>>,
   ): Root<B & { readonly [K in Name]: ValueBinding<Awaited<V>, S> }>;
   value(name: string, factory: unknown, options: ValueOptions<ScopeKind, readonly string[]>) {
     const needs = options.needs ?? [];
@@ -149,6 +149,7 @@ class Root<B extends Bindings> implements Luqu<B> {
       scope: options.scope,
       needs,
       build: (values) => invoke(factory, values),
+      ...(options.dispose === undefined ? {} : { dispose: options.dispose }),
     });
     return new Root({ ...this.#state, entries });
   }
@@ -175,8 +176,11 @@ class Root<B extends Bindings> implements Luqu<B> {
             'invalid_binding',
             `"${name}" is a value: redefine it with a factory`,
           );
+        // The new factory brings its own cleanup: the old `dispose` was written for the old value.
         entries.set(name, {
-          ...entry,
+          kind: 'value',
+          scope: entry.scope,
+          needs: entry.needs,
           build: (v: Readonly<Record<string, unknown>>) => invoke(definition, v),
         });
       }

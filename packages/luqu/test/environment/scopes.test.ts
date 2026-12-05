@@ -107,4 +107,30 @@ describe('scopes', () => {
     await expect(lq.start(['boom'])).rejects.toThrow('boom');
     expect(log).toEqual(['dispose client1']);
   });
+
+  it('cleans a value up with `dispose`, which wins over its own asyncDispose, and `with` drops it', async () => {
+    const log: string[] = [];
+    const lq = luqu.value(
+      'dir',
+      () => ({
+        path: '/tmp/x',
+        async [Symbol.asyncDispose]() {
+          log.push('own');
+        },
+      }),
+      {
+        scope: 'test',
+        dispose: async (dir) => {
+          log.push(`dispose ${dir.path}`);
+        },
+      },
+    );
+    const test = await lq.session([]).then((session) => session.test(['dir']));
+    expect(test.values.dir.path).toBe('/tmp/x');
+    await test.close();
+    expect(log).toEqual(['dispose /tmp/x']);
+    const fake = lq.with({ dir: () => ({ path: '/fake' }) });
+    await (await fake.session([]).then((session) => session.test(['dir']))).close();
+    expect(log).toEqual(['dispose /tmp/x']);
+  });
 });

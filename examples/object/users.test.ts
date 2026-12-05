@@ -15,5 +15,5 @@ test(
 );
 
 test('each test gets a fresh directory', { needs: ['scratch'] }, ({ scratch }) => {
-  expect(existsSync(scratch.dir)).toBe(true);
+  expect(existsSync(scratch)).toBe(true);
 });
