@@ -24,7 +24,7 @@ export default luqu
     // `db` is a typed handle
     service({
       run: { command: ['./bin/api'], port: 8080 },
-      ready: { path: '/health' },
+      ready: { type: 'http', path: '/health' },
       env: { DATABASE_URL: ref(db, 'url') },
     }),
   )
@@ -98,7 +98,7 @@ Resource factories are grouped by capability, not by vendor: every resource that
 
 ## Implementation notes
 
-Step 2 (done): resources are plain values for `withSession`. The container platform reaches them as a capability: `withSession(env, use, { capabilities: { containers: docker() } })`, which is what `luqu.use(docker())` will fill in. `container({ image, port, env, ready, expose })` publishes the port on 127.0.0.1, is ready when `ready.exec` exits 0 (by default when the port accepts TCP), derives extra outputs with `expose`, and removes the container when the session ends; `external(outputs)` is borrowed; `service({ command, env, ready })` wraps the existing process provider; `postgres()` is a `container` with a connection `url`. Migrations are not part of `postgres()` yet. The `luqu` package will re-export `ref`, `service` and the resource factories when the object lands (step 3).
+Step 2 (done): resources are plain values for `withSession`. The container platform reaches them as a capability: `withSession(env, use, { capabilities: { containers: docker() } })`, which is what `luqu.use(docker())` will fill in. `container({ image, port, env, ready, expose })` publishes the port on 127.0.0.1, is ready by its `ready` probe: `{ type: 'tcp' }` (the default: the port accepts TCP), `{ type: 'exec', command }` (exits 0 inside) or `{ type: 'http', path }`; `pull` (`missing`, `always`, `never`) says when the image is pulled, derives extra outputs with `expose`, and removes the container when the session ends; `external(outputs)` is borrowed; `service({ command, env, ready })` wraps the existing process provider; `postgres()` is a `container` with a connection `url`. Migrations are not part of `postgres()` yet. The `luqu` package will re-export `ref`, `service` and the resource factories when the object lands (step 3).
 
 Step 3 (done): `luqu` is exported by the `luqu` package with `ref`, `handle`, `container`, `external` and `service` re-exported from `@luqu/runtime`.
 
@@ -123,6 +123,8 @@ Step 4 (done): `luqu/vitest` exports the runner value `vitest`, used as `lq.test
 - `bind(name, service, { contract })` attaches a contract to a service: the test receives `{ url, client }`, with `client` an `@luqu/http` client typed by the contract (the compiler checks operations and inputs; responses are validated). It is built in the process that runs the test, with a dynamic `import('@luqu/http')` so importing `luqu` does not load the adapter. The contract is written or imported by the user; Luqu does not derive it from the service.
 - `external()` now types its outputs as `string` instead of the literals it was given.
 - Not yet: selecting which resources `luqu test` acquires (it acquires all), watch mode, and `node:test` (step 7).
+
+Cleanup C (done): readiness is a discriminated probe (`tcp`, `exec`, `http`) for containers and services, with an optional `timeoutMs`; containers take a `pull` policy in every engine; every error a user can trigger is a `LuquError` with a stable `code` and a `cause` (`ResourceError` and `CycleError` extend it); `bind(name, definition, { timeoutMs })` bounds the acquisition and readiness of one resource, and `with` keeps it.
 
 ## Risks
 

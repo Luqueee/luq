@@ -101,6 +101,13 @@ async function start(
     .withLabels({ ...spec.labels, [run]: '1' })
     .withEnvironment({ ...spec.env })
     .withExposedPorts(...ports);
+  container.withPullPolicy(
+    spec.pull === 'always'
+      ? lib.PullPolicy.alwaysPull()
+      : spec.pull === 'never'
+        ? lib.PullPolicy.neverPull()
+        : lib.PullPolicy.defaultPolicy(),
+  );
   if (spec.command) container.withCommand([...spec.command]);
   const starting = container.start();
   try {
@@ -128,8 +135,8 @@ function safeCause(cause: unknown, spec: ContainerSpec): Error {
 
 function runError(cause: unknown, spec: ContainerSpec, pinned: number[]): Error {
   const message = pinned.length
-    ? `Docker run failed for host port(s) ${pinned.join(', ')}`
-    : 'Docker run failed';
+    ? `Docker run failed for image ${spec.image} on host port(s) ${pinned.join(', ')}`
+    : `Docker run failed for image ${spec.image}`;
   return new Error(message, { cause: safeCause(cause, spec) });
 }
 

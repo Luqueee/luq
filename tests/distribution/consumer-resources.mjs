@@ -12,6 +12,7 @@ import {
   container as facadeContainer,
   external as facadeExternal,
   handle as facadeHandle,
+  LuquError as FacadeLuquError,
   luqu,
   ref as facadeRef,
   service as facadeService,
@@ -24,6 +25,7 @@ import {
   external,
   handle,
   isRow,
+  LuquError,
   plan,
   ref,
   ResourceError,
@@ -53,7 +55,9 @@ for (const value of [...functions, postgres, redis, plan, withSession])
   assert.equal(typeof value, 'function');
 for (const runner of [vitest, nodeTest])
   assert.deepEqual(Object.keys(runner).toSorted(), ['afterAll', 'outputs', 'test']);
-assert.ok([CycleError, ResourceError].every((type) => type.prototype instanceof Error));
+assert.ok([CycleError, ResourceError].every((type) => type.prototype instanceof LuquError));
+assert.equal(new LuquError('x', 'y').code, 'x');
+assert.equal(FacadeLuquError, LuquError);
 assert.deepEqual(plan({}), []);
 assert.equal(await withSession({}, async (session) => Object.keys(session.outputs).length), 0);
 
@@ -61,7 +65,7 @@ assert.equal(await withSession({}, async (session) => Object.keys(session.output
 const api = service({
   command: ['unused'],
   env: { DATABASE_URL: ref(handle('db'), 'url') },
-  ready: { path: '/health' },
+  ready: { type: 'http', path: '/health' },
 });
 assert.deepEqual(plan({ api, db: external({ url: 'postgres://staging/app' }) }), [['db'], ['api']]);
 assert.throws(() => plan({ api }), /binding "db"/);
@@ -100,7 +104,11 @@ const project = luqu
   .use({ capability: 'containers', ...runtime })
   .bind('db', postgres())
   .bind('api', ({ db }) =>
-    service({ command: ['unused'], env: { URL: ref(db, 'url') }, ready: { path: '/health' } }),
+    service({
+      command: ['unused'],
+      env: { URL: ref(db, 'url') },
+      ready: { type: 'http', path: '/health' },
+    }),
   );
 const env = await project.start(['db']);
 assert.equal(env.db.url, 'postgres://postgres:luqu@127.0.0.1:49200/app');

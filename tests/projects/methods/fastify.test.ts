@@ -48,7 +48,7 @@ it('generates typed clients for Fastify GET, PUT and DELETE routes and calls the
             process: {
               cwd: root,
               command: [process.execPath, 'server.mjs'],
-              ready: { path: '/health', timeoutMs: 8000 },
+              ready: { type: 'http', path: '/health', timeoutMs: 8000 },
             },
           },
         },

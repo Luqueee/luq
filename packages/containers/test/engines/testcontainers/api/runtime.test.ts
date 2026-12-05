@@ -29,6 +29,9 @@ vi.mock('testcontainers', () => {
     withWaitStrategy(_strategy: unknown) {
       return this;
     }
+    withPullPolicy(_policy: unknown) {
+      return this;
+    }
     withCommand(command: string[]) {
       state.command = command;
       return this;
@@ -54,6 +57,11 @@ vi.mock('testcontainers', () => {
   };
   return {
     GenericContainer,
+    PullPolicy: {
+      defaultPolicy: () => 'missing',
+      alwaysPull: () => 'always',
+      neverPull: () => 'never',
+    },
     Wait: { forAll: () => ({}) },
     getContainerRuntimeClient: async () => ({ container: { dockerode } }),
   };
@@ -103,7 +111,7 @@ it('cleans up failed starts and reports pinned ports without env values', async 
     .catch((cause: unknown) => cause);
   expect(error).toBeInstanceOf(Error);
   if (!(error instanceof Error)) throw new Error('Expected an error');
-  expect(error.message).toBe('Docker run failed for host port(s) 23456');
+  expect(error.message).toBe('Docker run failed for image image on host port(s) 23456');
   expect(String(error.cause)).not.toContain('secret');
   expect(state.removed).toBe(true);
 });

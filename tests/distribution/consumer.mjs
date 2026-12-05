@@ -179,7 +179,7 @@ try {
           api: {
             cwd: directory,
             command: ['unused'],
-            ready: { path: '/', timeoutMs: 100 },
+            ready: { type: 'http', path: '/', timeoutMs: 100 },
             env: { PEER_URL: { service: 'missing' } },
           },
         },

@@ -9,7 +9,7 @@ import type { Environment, Handle, Ref, Resource } from './model';
  * @example
  * ```ts
  * const db = handle<{ url: string }>('db');
- * service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { path: '/health' } });
+ * service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { type: 'http', path: '/health' } });
  * ```
  */
 export function handle<O extends Record<string, string>>(binding: string): Handle<O> {
@@ -29,7 +29,7 @@ export function handle<O extends Record<string, string>>(binding: string): Handl
  * @example
  * ```ts
  * const db = postgres();
- * const api = service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { path: '/' } });
+ * const api = service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { type: 'http', path: '/' } });
  * ```
  */
 export function ref<O extends Record<string, string>, C, K extends keyof NoInfer<O> & string>(

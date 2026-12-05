@@ -1,3 +1,4 @@
+export { LuquError } from './errors';
 export { handle, ref, refTarget } from './reference';
 export { isRow } from './schema';
 export type {

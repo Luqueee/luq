@@ -3,7 +3,15 @@ import { Schema } from 'effect';
 const source = Schema.StructWithRest(Schema.Struct({ kind: Schema.String }), [
   Schema.Record(Schema.String, Schema.Unknown),
 ]);
-const ready = Schema.Struct({ path: Schema.String, timeoutMs: Schema.Number });
+const ready = Schema.Union([
+  Schema.Struct({
+    type: Schema.Literal('http'),
+    path: Schema.String,
+    status: Schema.optionalKey(Schema.Number),
+    timeoutMs: Schema.optionalKey(Schema.Number),
+  }),
+  Schema.Struct({ type: Schema.Literal('tcp'), timeoutMs: Schema.optionalKey(Schema.Number) }),
+]);
 const process = Schema.Struct({
   cwd: Schema.String,
   command: Schema.Array(Schema.String),

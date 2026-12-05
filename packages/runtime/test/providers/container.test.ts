@@ -54,7 +54,7 @@ const db = () =>
     image: 'postgres:17',
     port: 5432,
     env: { POSTGRES_PASSWORD: 'secret' },
-    ready: { exec: ['pg_isready'], timeoutMs: 2000 },
+    ready: { type: 'exec', command: ['pg_isready'], timeoutMs: 2000 },
     expose: { url: ({ host, port }) => `postgres://${host}:${port}/app` },
   });
 
@@ -86,7 +86,7 @@ describe('container', () => {
       image: 'x',
       port: 5432,
       hostPort: 12345,
-      ready: { exec: ['true'] },
+      ready: { type: 'exec', command: ['true'] },
     });
     await withSession({ resource }, async () => {}, { capabilities: { containers: runtime } });
     expect(specs[0]?.hostPorts).toEqual({ 5432: 12345 });
@@ -98,7 +98,7 @@ describe('container', () => {
     const worker = container({
       image: 'worker',
       env: { PASSWORD: ref(password, 'value') },
-      ready: { exec: ['true'] },
+      ready: { type: 'exec', command: ['true'] },
     });
     await withSession({ password, worker }, async () => {}, {
       capabilities: { containers: runtime },
@@ -119,11 +119,14 @@ describe('container', () => {
 
   it('reports the last readiness result and still removes the container', async () => {
     const { runtime, removed } = fake({ exits: [3] });
-    const slow = container({ image: 'x', ready: { exec: ['false'], timeoutMs: 300 } });
+    const slow = container({
+      image: 'x',
+      ready: { type: 'exec', command: ['false'], timeoutMs: 300 },
+    });
     const error = await failure(
       withSession({ slow }, async () => {}, { capabilities: { containers: runtime } }),
     );
-    expect(String(error.cause)).toContain('last: exit code 3');
+    expect(String(error.cause)).toContain('exec false exited 3');
     expect(removed).toEqual(['c1']);
   });
 

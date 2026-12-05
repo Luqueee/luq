@@ -19,7 +19,7 @@ export default defineTestConfig({
           process: {
             cwd: root,
             command: [process.execPath, 'launcher.ts'],
-            ready: { path: '/health', timeoutMs: 5000 },
+            ready: { type: 'http', path: '/health', timeoutMs: 5000 },
           },
         },
       },

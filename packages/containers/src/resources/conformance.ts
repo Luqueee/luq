@@ -48,6 +48,7 @@ function overrides(
 ): string[] {
   const probe = {
     image: 'probe:1',
+    pull: 'never' as const,
     port: 1234,
     hostPort: 40_000,
     env: { LUQU_PROBE: '1' },
@@ -57,6 +58,7 @@ function overrides(
   const merged = compose(spec, probe, build);
   const honoured: readonly (readonly [string, boolean])[] = [
     ['image replaces the default', merged.image === 'probe:1'],
+    ['pull is passed on', merged.pull === 'never'],
     ['port replaces the default', merged.port === 1234],
     ['hostPort is passed on', merged.hostPort === 40_000],
     ['env is merged over the technology env', merged.env?.LUQU_PROBE === '1'],
@@ -64,12 +66,20 @@ function overrides(
     ['ready.timeoutMs replaces the default', merged.ready?.timeoutMs === 1234],
     [
       'the readiness probe stays the technology one',
-      isDeepStrictEqual(merged.ready?.exec, build.ready.exec),
+      isDeepStrictEqual(merged.ready, { ...build.ready, timeoutMs: 1234 }),
     ],
   ];
   return honoured
     .filter(([, ok]) => !ok)
     .map(([rule]) => `the user override must be honoured: ${rule}`);
+}
+
+function readiness(build: ContainerBuild<string>): string[] {
+  if (!build.ready || !['tcp', 'exec', 'http'].includes(build.ready.type))
+    return ['ready must declare a readiness probe'];
+  if (build.ready.type === 'exec' && build.ready.command.length === 0)
+    return ['ready.command must not be empty'];
+  return [];
 }
 
 /**
@@ -94,7 +104,7 @@ export function checkResourceSpec<Options, const Extra extends string>(
   const first = spec.build();
   if (!isDeepStrictEqual(shape(first), shape(spec.build())))
     out.push('build() must be pure and deterministic');
-  if (first.ready.exec.length === 0) out.push('ready.exec must not be empty');
+  out.push(...readiness(first));
   if (
     spec.introspect &&
     first.migrate !== undefined &&

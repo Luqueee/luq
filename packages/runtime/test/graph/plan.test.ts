@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CycleError, plan } from '../../src/graph';
-import { handle, ref } from '../../src/resources';
+import { LuquError, handle, ref } from '../../src/resources';
 import type { Ref, Resource } from '../../src/resources';
 
 function resource(inputs: Record<string, string | Ref> = {}): Resource {
@@ -38,6 +38,12 @@ describe('resource graph', () => {
     bInputs.url = ref(a, 'url');
     expect(() => plan({ a, b })).toThrow(CycleError);
     expect(() => plan({ a, b })).toThrow('a -> b -> a');
+    try {
+      plan({ a, b });
+    } catch (error) {
+      expect(error).toBeInstanceOf(LuquError);
+      expect(error).toMatchObject({ code: 'dependency_cycle' });
+    }
   });
   it('rejects unknown resources and outputs before acquisition', () => {
     const base = resource();

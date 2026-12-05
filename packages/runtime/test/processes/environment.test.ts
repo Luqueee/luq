@@ -14,7 +14,7 @@ function service(script = server): ServiceProcess {
   return {
     cwd: process.cwd(),
     command: [process.execPath, '-e', script],
-    ready: { path: '/health', timeoutMs: 2000 },
+    ready: { type: 'http', path: '/health', timeoutMs: 2000 },
   };
 }
 
@@ -60,7 +60,7 @@ describe('process environments', () => {
     );
     const hanging = {
       ...service('setInterval(() => {}, 1000)'),
-      ready: { path: '/', timeoutMs: 100 },
+      ready: { type: 'http' as const, path: '/', timeoutMs: 100 },
     };
     await expect(withEnvironment({ hanging }, async () => {})).rejects.toThrow();
   });

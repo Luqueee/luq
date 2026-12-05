@@ -1,7 +1,8 @@
 import { Effect, Result } from 'effect';
 import type { ContainerRuntime, ContainerSpec, RunningContainer } from '../containers';
 import type { Lease, Provider, Ref, Resource } from '../resources';
-import { tcpOpen, waitUntil } from './readiness';
+import { httpReady, tcpOpen, waitUntil } from './readiness';
+import type { Ready } from './readiness';
 
 /** Where a published container port is reachable from the test process. */
 export interface Address {
@@ -12,6 +13,8 @@ export interface Address {
 export interface ContainerOptions<Extra extends string = string> {
   /** Image reference, pulled when it is not present. */
   readonly image: string;
+  /** Image pull policy; defaults to `missing`. */
+  readonly pull?: ContainerSpec['pull'];
   /** Container port to publish on 127.0.0.1; it becomes the `port` and `address` outputs. */
   readonly port?: number;
   /**
@@ -24,8 +27,8 @@ export interface ContainerOptions<Extra extends string = string> {
   readonly env?: Readonly<Record<string, string | Ref>>;
   /** Overrides the image command. */
   readonly command?: readonly string[];
-  /** Ready when this command exits 0 inside the container; by default when `port` accepts TCP. */
-  readonly ready?: { readonly exec: readonly string[]; readonly timeoutMs?: number };
+  /** Readiness probe; defaults to TCP with a 30 second timeout. */
+  readonly ready?: Ready;
   /** Extra outputs derived from the published address, such as a connection URL. */
   readonly expose?: Readonly<Record<Extra, (address: Address) => string>>;
 }
@@ -44,23 +47,28 @@ const reserved = ['host', 'port', 'address'];
 
 function lease(
   running: RunningContainer,
-  options: ContainerOptions,
+  details: { readonly options: ContainerOptions; readonly name: string },
   address: Address | undefined,
   outputs: Record<string, string>,
 ) {
-  const { ready } = options;
+  const ready: Ready = details.options.ready ?? { type: 'tcp' };
   const attempt = async (signal: AbortSignal) => {
-    if (ready) {
-      const result = await running.exec(ready.exec, signal);
-      return result.exitCode === 0 || `exit code ${result.exitCode}`;
+    if (ready.type === 'exec') {
+      const result = await running.exec(ready.command, signal);
+      return result.exitCode === 0 || `exec ${ready.command[0] ?? ''} exited ${result.exitCode}`;
     }
-    return address ? tcpOpen(address.host, address.port, signal) : true;
+    if (!address) return `${ready.type} probe needs a published port`;
+    if (ready.type === 'http')
+      return httpReady(`http://${address.host}:${address.port}`, ready, signal);
+    const result = await tcpOpen(address.host, address.port, signal);
+    return result === true ? true : `tcp ${result}`;
   };
   const result: Lease<Record<string, string>> = {
     outputs,
     async ready(signal) {
-      const program = waitUntil(() => attempt(signal), {
-        what: `Container ${options.image}`,
+      const program = waitUntil(attempt, {
+        what: `"${details.name}"`,
+        probe: ready.type,
         timeoutMs: ready?.timeoutMs ?? 30_000,
       });
       const outcome = await Effect.runPromise(Effect.result(program), { signal }).catch(
@@ -81,6 +89,7 @@ function lease(
 function published(
   running: RunningContainer,
   options: ContainerOptions,
+  resourceName: string,
 ): Lease<Record<string, string>> {
   const { image, port, expose } = options;
   const mapped = port === undefined ? undefined : running.ports[port];
@@ -96,7 +105,7 @@ function published(
     if (!address) throw new Error(`Container output "${name}" needs a published port`);
     outputs[name] = build(address);
   }
-  return lease(running, options, address, outputs);
+  return lease(running, { options, name: resourceName }, address, outputs);
 }
 
 function startContainer(
@@ -126,7 +135,7 @@ function startContainer(
               ),
       );
       const result = yield* Effect.try({
-        try: () => published(running, options),
+        try: () => published(running, options, spec.labels['luqu.resource'] ?? options.image),
         catch: (error) => error,
       });
       transferred = true;
@@ -155,11 +164,12 @@ function provider(
         throw new Error(
           'No container platform is available: pass capabilities.containers (for example docker() from @luqu/containers)',
         );
-      const { image, port, hostPort, command } = options;
+      const { image, port, hostPort, command, pull } = options;
       const program = startContainer(
         runtime,
         {
           image,
+          ...(pull === undefined ? {} : { pull }),
           env: inputs,
           ports: port === undefined ? [] : [port],
           ...(port !== undefined && hostPort !== undefined
@@ -204,7 +214,7 @@ function provider(
  * const redis = container({
  *   image: 'redis:7',
  *   port: 6379,
- *   ready: { exec: ['redis-cli', 'ping'] },
+ *   ready: { type: 'exec', command: ['redis-cli', 'ping'] },
  *   expose: { url: ({ host, port }) => `redis://${host}:${port}` },
  * });
  * ```

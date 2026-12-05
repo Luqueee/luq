@@ -8,7 +8,7 @@ export const processProvider: Provider<ServiceProcess, { url: string }> = {
   kind: 'process',
   ownership: 'owned',
   outputs: ['url'],
-  async acquire(config, inputs) {
+  async acquire(config, inputs, context) {
     const child = spawnService({ ...config, env: inputs }, {});
     const outputs = { url: '' };
     return {
@@ -17,9 +17,12 @@ export const processProvider: Provider<ServiceProcess, { url: string }> = {
         throw error;
       }),
       async ready(signal) {
-        const outcome = await Effect.runPromise(Effect.result(waitForReady(child, config)), {
-          signal,
-        }).catch((error: unknown) => {
+        const outcome = await Effect.runPromise(
+          Effect.result(waitForReady(child, config, context.id)),
+          {
+            signal,
+          },
+        ).catch((error: unknown) => {
           if (signal.aborted) throw signal.reason;
           throw error;
         });

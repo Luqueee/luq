@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Data, Effect, Result } from 'effect';
+import { LuquError } from '@luqu/runtime';
 import type { DatabaseSchema, SchemaSource } from '@luqu/runtime';
 import { renderSchema } from './render';
 
@@ -54,7 +55,12 @@ function migrate(command: readonly string[], url: string, cwd: string | undefine
               child.once('close', (code) =>
                 code === 0
                   ? resolve()
-                  : reject(new Error(`The migration command failed with exit code ${code}`)),
+                  : reject(
+                      new LuquError(
+                        'migration_failed',
+                        `The migration command failed with exit code ${code}`,
+                      ),
+                    ),
               );
             });
             return { child, closed, done };
@@ -93,7 +99,10 @@ function introspection(
       if (url === undefined)
         return yield* Effect.fail(
           new IntrospectionError({
-            cause: new Error(`"${target.name}" has no url output to hand to its migration`),
+            cause: new LuquError(
+              'missing_output',
+              `"${target.name}" has no url output to hand to its migration`,
+            ),
           }),
         );
       yield* migrate(source.migrate, url, target.cwd);

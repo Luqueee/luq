@@ -6,6 +6,8 @@ import type {
   CommandOptions,
   GeneratedProject,
 } from 'luqu/cli';
+import type { LuquError, Ready } from '@luqu/runtime';
+import type { LuquError as FacadeLuquError } from 'luqu';
 import type {
   compose,
   renderInfra,
@@ -40,3 +42,5 @@ export const composeImporter: Same<
   ComposeImporter<{ db: { host: string } }>['resources']['db']['config'],
   unknown
 > = true;
+
+export type ErrorExports = [typeof LuquError, typeof FacadeLuquError, Ready];

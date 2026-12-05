@@ -39,6 +39,13 @@ function running(
   };
 }
 
+async function ensureImage(client: DockerClient, spec: ContainerSpec, signal: AbortSignal) {
+  const policy = spec.pull ?? 'missing';
+  const exists = policy === 'always' ? false : await client.imageExists(spec.image);
+  if (!exists && policy === 'never') throw new Error(`Image ${spec.image} is not present`);
+  if (!exists) await client.pull(spec.image, signal);
+}
+
 async function run(
   client: DockerClient,
   spec: ContainerSpec,
@@ -50,7 +57,7 @@ async function run(
   let id: string | undefined;
   let creating = false;
   try {
-    if (!(await client.imageExists(spec.image))) await client.pull(spec.image, signal);
+    await ensureImage(client, spec, signal);
     signal.throwIfAborted();
     creating = true;
     id = await client.create(spec, name);
@@ -65,7 +72,9 @@ async function run(
     if (signal.aborted) throw signal.reason;
     const ports = Object.values(spec.hostPorts ?? {});
     throw new Error(
-      ports.length ? `Docker run failed for host port(s) ${ports.join(', ')}` : 'Docker run failed',
+      ports.length
+        ? `Docker run failed for image ${spec.image} on host port(s) ${ports.join(', ')}`
+        : `Docker run failed for image ${spec.image}`,
       { cause },
     );
   }

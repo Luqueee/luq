@@ -15,7 +15,7 @@ describe('service', () => {
     const api = service({
       command: [process.execPath, '-e', server],
       env: { DATABASE_URL: ref(handle<{ url: string }>('db'), 'url') },
-      ready: { path: '/health', timeoutMs: 2000 },
+      ready: { type: 'http', path: '/health', timeoutMs: 2000 },
     });
     const body = await withSession(
       { api, db: external({ url: 'postgres://staging/app' }) },
@@ -26,5 +26,26 @@ describe('service', () => {
       },
     );
     expect(body).toBe('postgres://staging/app');
+  });
+
+  it('accepts a TCP probe on the announced port', async () => {
+    const api = service({
+      command: [process.execPath, '-e', server],
+      ready: { type: 'tcp', timeoutMs: 2000 },
+    });
+    await withSession({ api }, async (session) => {
+      expect(session.outputs.api?.url).toMatch(/^http:\/\/127\.0\.0\.1:/);
+    });
+  });
+
+  it('requires the configured HTTP status', async () => {
+    const api = service({
+      command: [process.execPath, '-e', server],
+      ready: { type: 'http', path: '/', status: 201, timeoutMs: 300 },
+    });
+    const error = await withSession({ api }, async () => {}).catch((cause: unknown) => cause);
+    expect(error).toBeInstanceOf(Error);
+    if (!(error instanceof Error)) throw new Error('Expected readiness failure');
+    expect(String(error.cause)).toContain('http / returned 200');
   });
 });

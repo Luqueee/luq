@@ -1,3 +1,5 @@
+import { LuquError } from '../resources';
+
 /**
  * A resource failed while the session was running.
  *
@@ -5,14 +7,14 @@
  * had been acquired, so a failure never hides another. `id` is the key of the failing resource in
  * the environment and `phase` the step that failed: `acquire`, `ready` or `release`.
  */
-export class ResourceError extends Error {
+export class ResourceError extends LuquError {
   readonly cleanup: ResourceError[] = [];
   constructor(
     readonly id: string,
     readonly phase: 'acquire' | 'ready' | 'release',
     cause: unknown,
   ) {
-    super(`Resource ${id} failed during ${phase}`, { cause });
+    super('resource_failed', `Resource ${id} failed during ${phase}`, { cause });
     this.name = 'ResourceError';
   }
 }

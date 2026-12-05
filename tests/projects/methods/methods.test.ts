@@ -30,7 +30,7 @@ function service(id: string, method: 'GET' | 'PUT' | 'DELETE') {
     process: {
       cwd: root,
       command: [process.execPath, 'server.mjs'],
-      ready: { path: '/health', timeoutMs: 5000 },
+      ready: { type: 'http' as const, path: '/health', timeoutMs: 5000 },
     },
   };
 }

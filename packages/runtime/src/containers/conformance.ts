@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { connect, createServer, type Server } from 'node:net';
 import { Effect, Result, Schedule } from 'effect';
+import { abortCheck, neverPullCheck } from './conformance-failures';
 import type {
   ContainerConformanceCheck,
   ContainerConformanceOptions,
@@ -190,34 +191,6 @@ function pinnedCheck(runtime: ContainerRuntime, image: string): ContainerConform
   };
 }
 
-function abortCheck(runtime: ContainerRuntime, image: string): ContainerConformanceCheck {
-  return {
-    name: 'aborted run leaves no labeled container',
-    async run() {
-      const label = { key: 'luqu.conformance', value: randomUUID() };
-      const controller = new AbortController();
-      const pending = runtime.run(
-        { image, labels: { [label.key]: label.value }, ports: [], command: ['sleep', '60'] },
-        controller.signal,
-      );
-      controller.abort(new Error('conformance abort'));
-      let succeeded = false;
-      try {
-        const container = await pending;
-        succeeded = true;
-        await container.remove(new AbortController().signal);
-      } catch {
-        /* expected cancellation */
-      }
-      assert(!succeeded, 'Aborted run resolved');
-      assert(
-        (await runtime.listByLabel(label)).length === 0,
-        'Aborted run leaked a labeled container',
-      );
-    },
-  };
-}
-
 /**
  * The checks every {@link ContainerRuntime} must pass: labels, random and pinned ports, exec,
  * idempotent removal and leaving nothing behind when a run is aborted.
@@ -236,5 +209,10 @@ export function runContainerConformance(
   options: ContainerConformanceOptions = {},
 ): readonly ContainerConformanceCheck[] {
   const image = options.image ?? 'busybox:1.36';
-  return [lifecycleCheck(runtime, image), abortCheck(runtime, image), pinnedCheck(runtime, image)];
+  return [
+    lifecycleCheck(runtime, image),
+    abortCheck(runtime, image),
+    pinnedCheck(runtime, image),
+    neverPullCheck(runtime),
+  ];
 }

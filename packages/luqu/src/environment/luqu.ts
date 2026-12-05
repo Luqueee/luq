@@ -1,6 +1,7 @@
 import { Effect } from 'effect';
 import type { HttpClient } from '@luqu/http';
 import type { HttpContract } from '@luqu/contracts';
+import { LuquError } from '@luqu/runtime';
 import type {
   ContainerPlugin,
   DatabaseClient,
@@ -11,16 +12,16 @@ import type {
 import { openChild, openSession } from './scope';
 import { acquire, introspectWithHost, startScopes } from './session';
 import type { Open } from './scope';
-import { clientOf } from './clients';
 import type { ClientOptions } from './clients';
 import {
+  check,
+  fromDefinition,
+  invoke,
+  keepClient,
   closure,
   environment,
   isResource,
-  rank,
   withSource,
-  type Entry,
-  type ResourceEntry,
   type State,
 } from './state';
 import type {
@@ -57,12 +58,6 @@ function nested(session: Open, names: readonly string[]) {
   });
 }
 
-function invoke(fn: unknown, argument: unknown): unknown {
-  if (typeof fn !== 'function') throw new TypeError('Expected a function');
-  const result: unknown = Reflect.apply(fn, undefined, [argument]);
-  return result;
-}
-
 /** The untyped scope object; `Root` gives it its public type through overloads. */
 function plain(open: Open): object {
   const values: Record<string, unknown> = {};
@@ -75,33 +70,6 @@ function plain(open: Open): object {
     close: () => open.close(),
     [Symbol.asyncDispose]: () => open.close(),
   };
-}
-
-function fromDefinition(definition: unknown, options?: ClientOptions): Entry {
-  const client = clientOf(options);
-  const build =
-    typeof definition === 'function'
-      ? (handles: unknown) => invoke(definition, handles)
-      : () => definition;
-  return { kind: 'resource', build, ...(client ? { client } : {}) };
-}
-
-/** A redefined resource keeps the client its binding was declared with. */
-function keepClient(entry: ResourceEntry): Pick<ResourceEntry, 'client'> {
-  return entry.client ? { client: entry.client } : {};
-}
-
-function check(state: State, name: string, scope: ScopeKind, needs: readonly string[]): void {
-  if (state.entries.has(name))
-    throw new Error(`Binding "${name}" already exists in this scope; redefine it with with()`);
-  for (const need of needs) {
-    const entry = state.entries.get(need);
-    if (!entry) throw new Error(`Binding "${name}" needs "${need}", which is not bound before it`);
-    if (entry.kind === 'value' && rank[entry.scope] > rank[scope])
-      throw new Error(
-        `Binding "${name}" (${scope}) cannot need "${need}" (${entry.scope}): it lives shorter`,
-      );
-  }
 }
 
 class Root<B extends Bindings> implements Luqu<B> {
@@ -122,6 +90,7 @@ class Root<B extends Bindings> implements Luqu<B> {
   bind<const Name extends string, R extends Resource>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
+    options?: { readonly timeoutMs?: number },
   ): Root<B & { readonly [K in Name]: ResourceBinding<OutputsOf<R>> }>;
   bind<
     const Name extends string,
@@ -130,14 +99,18 @@ class Root<B extends Bindings> implements Luqu<B> {
   >(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: { readonly contract: C },
+    options: { readonly contract: C; readonly timeoutMs?: number },
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, HttpClient<C>> }>;
   bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: { readonly schema: S },
+    options: { readonly schema: S; readonly timeoutMs?: number },
   ): Root<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, DatabaseClient<S>> }>;
-  bind(name: string, definition: unknown, options?: ClientOptions) {
+  bind(
+    name: string,
+    definition: unknown,
+    options?: ClientOptions & { readonly timeoutMs?: number },
+  ) {
     check(this.#state, name, 'session', []);
     const entries = new Map(this.#state.entries);
     entries.set(name, fromDefinition(definition, options));
@@ -158,7 +131,7 @@ class Root<B extends Bindings> implements Luqu<B> {
     const needs = options.needs ?? [];
     check(this.#state, name, options.scope, needs);
     if (typeof factory !== 'function')
-      throw new Error(`Value binding "${name}" needs a factory function`);
+      throw new LuquError('invalid_binding', `Value binding "${name}" needs a factory function`);
     const entries = new Map(this.#state.entries);
     entries.set(name, {
       kind: 'value',
@@ -176,14 +149,21 @@ class Root<B extends Bindings> implements Luqu<B> {
     const entries = new Map(this.#state.entries);
     for (const [name, definition] of Object.entries(overrides)) {
       const entry = entries.get(name);
-      if (!entry) throw new Error(`Cannot redefine "${name}": it is not bound`);
+      if (!entry)
+        throw new LuquError('unknown_binding', `Cannot redefine "${name}": it is not bound`);
       if (entry.kind === 'resource') {
         if (typeof definition !== 'function' && !isResource(definition))
-          throw new Error(`"${name}" is a resource: redefine it with a resource or a factory`);
+          throw new LuquError(
+            'invalid_binding',
+            `"${name}" is a resource: redefine it with a resource or a factory`,
+          );
         entries.set(name, { ...fromDefinition(definition), ...keepClient(entry) });
       } else {
         if (typeof definition !== 'function')
-          throw new Error(`"${name}" is a value: redefine it with a factory`);
+          throw new LuquError(
+            'invalid_binding',
+            `"${name}" is a value: redefine it with a factory`,
+          );
         entries.set(name, {
           ...entry,
           build: (v: Readonly<Record<string, unknown>>) => invoke(definition, v),
@@ -248,7 +228,8 @@ class Root<B extends Bindings> implements Luqu<B> {
 
   async introspect(name: Names<B>, options: IntrospectOptions): Promise<IntrospectResult> {
     const source = environment(this.#state)[name]?.schema;
-    if (!source) throw new Error(`"${name}" is not a resource that offers a schema`);
+    if (!source)
+      throw new LuquError('missing_schema', `"${name}" is not a resource that offers a schema`);
     return introspectWithHost(source, { name, ...options }, () =>
       this.host([name], options.signal ? { signal: options.signal } : {}),
     );

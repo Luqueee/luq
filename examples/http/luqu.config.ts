@@ -20,7 +20,7 @@ const lq = luqu.bind(
   'api',
   service({
     command: [process.execPath, fileURLToPath(new URL('../servers/users.ts', import.meta.url))],
-    ready: { path: '/health', timeoutMs: 5000 },
+    ready: { type: 'http', path: '/health', timeoutMs: 5000 },
   }),
   // With a contract the test receives `api.client`, typed: operations, inputs and responses.
   { contract },

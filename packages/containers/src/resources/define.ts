@@ -6,6 +6,7 @@ import type {
   DatabaseClient,
   DatabaseSchema,
   Ref,
+  Ready,
   Resource,
 } from '@luqu/runtime';
 
@@ -18,6 +19,8 @@ import type {
 export interface ContainerOverrides {
   /** Image to run instead of the default one. */
   readonly image?: string;
+  /** Image pull policy; defaults to `missing`. */
+  readonly pull?: ContainerOptions['pull'];
   /** Port the server listens on inside the image, when it is not the default one. */
   readonly port?: number;
   /**
@@ -40,7 +43,7 @@ export interface ContainerBuild<Extra extends string> {
   /** Command run on the host with DATABASE_URL before schema introspection. */
   readonly migrate?: readonly string[];
   /** Mandatory: a resource is never handed to a test before it answers. */
-  readonly ready: { readonly exec: readonly string[]; readonly timeoutMs?: number };
+  readonly ready: Ready;
   /** One function per extra output, from the published address. */
   readonly expose: Readonly<Record<Extra, (address: Address) => string>>;
 }
@@ -101,6 +104,7 @@ export function compose<Options, const Extra extends string>(
 ): ContainerOptions<Extra> {
   const command = over.command ?? own.command;
   return {
+    ...(over.pull === undefined ? {} : { pull: over.pull }),
     image: over.image ?? spec.defaultImage,
     port: over.port ?? spec.defaultPort,
     ...(over.hostPort === undefined ? {} : { hostPort: over.hostPort }),
@@ -129,7 +133,7 @@ export function compose<Options, const Extra extends string>(
  *   defaultPort: 6379,
  *   outputs: ['url'],
  *   build: () => ({
- *     ready: { exec: ['redis-cli', 'ping'] },
+ *     ready: { type: 'exec', command: ['redis-cli', 'ping'] },
  *     expose: { url: ({ host, port }) => `redis://${host}:${port}` },
  *   }),
  * });

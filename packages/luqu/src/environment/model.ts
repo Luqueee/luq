@@ -37,7 +37,7 @@ import type { Running } from './runner';
  *   .use(docker())
  *   .bind('db', postgres())
  *   .bind('api', ({ db }) =>
- *     service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { path: '/health' } }),
+ *     service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { type: 'http', path: '/health' } }),
  *   );
  *
  * await using env = await lq.start(['api']);
@@ -74,6 +74,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * @param definition - The resource, or a factory that receives the handles of the resources bound
    * before it. A factory is where `ref(handle, 'output')` dependencies are written; it runs when
    * a session opens, so keep it a pure description.
+   * @param options - Optional deadline for acquiring the resource and waiting for readiness.
    * @returns A new `Luqu` that knows the name and the resource's outputs.
    * @throws If the name is already bound; redefine it in a child with `Luqu.with`.
    * @example
@@ -84,6 +85,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   bind<const Name extends string, R extends Resource>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
+    options?: { readonly timeoutMs?: number },
   ): Luqu<B & { readonly [K in Name]: ResourceBinding<OutputsOf<R>> }>;
   /**
    * Declares a service whose HTTP API is described by a contract: the test gets `{ url, client }`.
@@ -92,12 +94,12 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * @typeParam C - The contract, for example from `http.define`.
    * @param name - Unique in this scope.
    * @param definition - The resource, or a factory that receives the handles of earlier resources.
-   * @param options - `contract`: the operations the service implements; `with` keeps it.
+   * @param options - `contract` and optional `timeoutMs` deadline; `with` keeps both.
    * @returns A new `Luqu` whose `name` yields `{ url, client }`, the client typed by the contract.
    * @throws If the name is already bound.
    * @example
    * ```ts
-   * luqu.bind('api', service({ command: ['./api'], ready: { path: '/health' } }), { contract });
+   * luqu.bind('api', service({ command: ['./api'], ready: { type: 'http', path: '/health' } }), { contract });
    * ```
    */
   bind<
@@ -107,7 +109,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   >(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: { readonly contract: C },
+    options: { readonly contract: C; readonly timeoutMs?: number },
   ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, HttpClient<C>> }>;
   /**
    * Declares a database whose generated schema types the read access: the test gets `{ url, client }`.
@@ -115,7 +117,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
    * @typeParam S - The `schema` that `luqu introspect` generated.
    * @param name - Unique in this scope.
    * @param definition - A resource that offers a client, such as `postgres()`.
-   * @param options - `schema`: the generated schema; `with` keeps it.
+   * @param options - `schema` and optional `timeoutMs` deadline; `with` keeps both.
    * @returns A new `Luqu` whose `name` yields `{ url, client }`, a `DatabaseClient<S>` for assertions.
    * @throws If the name is already bound, or at session start if the resource offers no client.
    * @example
@@ -127,7 +129,7 @@ export interface Luqu<B extends Bindings = NoBindings> extends Running<B> {
   bind<const Name extends string, R extends Resource, const S extends DatabaseSchema>(
     name: Name,
     definition: R | ((handles: Handles<B>) => R),
-    options: { readonly schema: S },
+    options: { readonly schema: S; readonly timeoutMs?: number },
   ): Luqu<B & { readonly [K in Name]: ClientBinding<OutputsOf<R>, DatabaseClient<S>> }>;
   /**
    * Declares a value built in the test process: a database helper, a generated client, a fake clock.

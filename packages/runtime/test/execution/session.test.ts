@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ResourceError, withSession } from '../../src/execution';
-import { ref } from '../../src/resources';
+import { LuquError, ref } from '../../src/resources';
 import type { Lease, Ref, Resource } from '../../src/resources';
 
 function uninitialized(): never {
@@ -126,6 +126,54 @@ describe('sessions', () => {
       expect(error.cleanup[0]?.phase).toBe('release');
     }
     expect(events.slice(-2)).toEqual(['release:bad', 'release:base']);
+  });
+});
+
+describe('resource deadlines', () => {
+  it('times out readiness and releases the timed resource and its dependency', async () => {
+    const events: string[] = [];
+    const base = resource('base', events);
+    const bad = {
+      ...resource('bad', events, {
+        inputs: { url: ref(base, 'url') },
+        ready: () => new Promise<void>(() => {}),
+      }),
+      timeoutMs: 20,
+    };
+    await expect(withSession({ base, bad }, async () => {})).rejects.toMatchObject({
+      code: 'resource_failed',
+      id: 'bad',
+      phase: 'ready',
+      cause: { code: 'timeout' },
+    });
+    expect(events.slice(-2)).toEqual(['release:bad', 'release:base']);
+    expect(new ResourceError('bad', 'ready', new Error('x'))).toBeInstanceOf(LuquError);
+  });
+
+  it('signals an in-flight acquisition at its deadline', async () => {
+    const events: string[] = [];
+    const base = resource('base', events);
+    const bad: Resource = {
+      ...resource('bad', events, { inputs: { url: ref(base, 'url') } }),
+      timeoutMs: 20,
+      provider: {
+        kind: 'test',
+        ownership: 'owned',
+        outputs: ['url'],
+        acquire: async (_config, _inputs, { signal }) => {
+          return new Promise<Lease<Record<string, string>>>((_resolve, reject) => {
+            signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+          });
+        },
+      },
+    };
+    await expect(withSession({ base, bad }, async () => {})).rejects.toMatchObject({
+      code: 'resource_failed',
+      id: 'bad',
+      phase: 'acquire',
+      cause: { code: 'timeout' },
+    });
+    expect(events).toContain('release:base');
   });
 });
 
