@@ -19,7 +19,7 @@ const nameSchema: StandardSchemaV1<unknown, string> = {
 const lq = luqu
   .bind('db', external({ url: 'postgres://db' }))
   .bind('api', ({ db }) =>
-    service({ command: ['api'], env: { DB: ref(db, 'url') }, ready: { path: '/' } }),
+    service({ command: ['api'], env: { DB: ref(db, 'url') }, ready: { type: 'http', path: '/' } }),
   )
   .value('length', ({ db }) => db.url.length, { scope: 'test', needs: ['db'] })
   .value('suiteValue', () => 'shared', { scope: 'suite' });
@@ -35,7 +35,7 @@ void lq.start(['missing']);
 luqu.bind('db', external({ url: 'u' })).bind('api', ({ db }) => {
   // @ts-expect-error -- the db resource has no such output
   void ref(db, 'urll');
-  return service({ command: ['x'], ready: { path: '/' } });
+  return service({ command: ['x'], ready: { type: 'http', path: '/' } });
 });
 
 luqu.bind('db', external({ url: 'u' })).value(
@@ -63,9 +63,13 @@ void lq.scope('test', ['api']);
 const users = http.define({
   getUser: { method: 'GET', path: '/users/:id', params: idSchema, response: nameSchema },
 });
-const withContract = luqu.bind('api', service({ command: ['api'], ready: { path: '/' } }), {
-  contract: users,
-});
+const withContract = luqu.bind(
+  'api',
+  service({ command: ['api'], ready: { type: 'http', path: '/' } }),
+  {
+    contract: users,
+  },
+);
 const typed = await withContract.start(['api']);
 expectTypeOf(typed.api.url).toEqualTypeOf<string>();
 expectTypeOf(typed.api.client).toEqualTypeOf<HttpClient<typeof users>>();

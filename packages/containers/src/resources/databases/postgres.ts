@@ -44,7 +44,8 @@ export const postgres = defineContainerResource({
       ...(options.migrate === undefined ? {} : { migrate: options.migrate }),
       // -h forces TCP: the temporary server of the image's init phase only listens on a socket.
       ready: {
-        exec: ['pg_isready', '-h', '127.0.0.1', '-U', user, '-d', database],
+        type: 'exec',
+        command: ['pg_isready', '-h', '127.0.0.1', '-U', user, '-d', database],
         timeoutMs: 60_000,
       },
       expose: { url: ({ host, port }) => `postgres://${u}:${p}@${host}:${port}/${d}` },

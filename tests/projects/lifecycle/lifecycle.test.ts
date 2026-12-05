@@ -73,7 +73,7 @@ function scenario(name: string, relaxed: boolean, fail = false): LuquConfig['pro
             LUQU_FIXTURE_PROJECT: name,
             LUQU_FIXTURE_FAIL: fail ? 'yes' : 'no',
           },
-          ready: { path: '/health', timeoutMs: fail ? 800 : 5000 },
+          ready: { type: 'http', path: '/health', timeoutMs: fail ? 800 : 5000 },
         },
       },
       billing: {
@@ -89,7 +89,7 @@ function scenario(name: string, relaxed: boolean, fail = false): LuquConfig['pro
           cwd: root,
           command: [billing],
           env: { LUQU_FIXTURE_PID: `${name}-billing.pid` },
-          ready: { path: '/health', timeoutMs: 5000 },
+          ready: { type: 'http', path: '/health', timeoutMs: 5000 },
         },
       },
     },

@@ -251,7 +251,7 @@ export declare const postgres: import("../index.js").ContainerResourceFactory<Po
 ## dist/resources/define.d.ts
 
 ````text
-import type { Address, ContainerOptions, ContainerOutputs, DatabaseClient, DatabaseSchema, Ref, Resource } from '@luqu/runtime';
+import type { Address, ContainerOptions, ContainerOutputs, DatabaseClient, DatabaseSchema, Ref, Ready, Resource } from '@luqu/runtime';
 /**
  * Options every container resource accepts next to its own; what the user passes wins over the
  * defaults of the technology.
@@ -261,6 +261,8 @@ import type { Address, ContainerOptions, ContainerOutputs, DatabaseClient, Datab
 export interface ContainerOverrides {
     /** Image to run instead of the default one. */
     readonly image?: string;
+    /** Image pull policy; defaults to `missing`. */
+    readonly pull?: ContainerOptions['pull'];
     /** Port the server listens on inside the image, when it is not the default one. */
     readonly port?: number;
     /**
@@ -284,10 +286,7 @@ export interface ContainerBuild<Extra extends string> {
     /** Command run on the host with DATABASE_URL before schema introspection. */
     readonly migrate?: readonly string[];
     /** Mandatory: a resource is never handed to a test before it answers. */
-    readonly ready: {
-        readonly exec: readonly string[];
-        readonly timeoutMs?: number;
-    };
+    readonly ready: Ready;
     /** One function per extra output, from the published address. */
     readonly expose: Readonly<Record<Extra, (address: Address) => string>>;
 }
@@ -351,7 +350,7 @@ export declare function compose<Options, const Extra extends string>(spec: Conta
  *   defaultPort: 6379,
  *   outputs: ['url'],
  *   build: () => ({
- *     ready: { exec: ['redis-cli', 'ping'] },
+ *     ready: { type: 'exec', command: ['redis-cli', 'ping'] },
  *     expose: { url: ({ host, port }) => `redis://${host}:${port}` },
  *   }),
  * });

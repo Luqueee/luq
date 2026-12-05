@@ -41,7 +41,7 @@ describe('the catalog', () => {
 });
 
 describe('checkResourceSpec', () => {
-  const ready = { exec: ['ping'] };
+  const ready = { type: 'exec' as const, command: ['ping'] };
   const base = {
     name: 'probe',
     defaultImage: 'probe:1',
@@ -64,8 +64,11 @@ describe('checkResourceSpec', () => {
       ['outputs', { ...base, outputs: ['dsn'] }, /must match expose/],
       [
         'empty ready',
-        { ...base, build: () => ({ ready: { exec: [] }, expose: base.build().expose }) },
-        /ready\.exec/,
+        {
+          ...base,
+          build: () => ({ ready: { type: 'exec', command: [] }, expose: base.build().expose }),
+        },
+        /ready\.command/,
       ],
       [
         'impure',

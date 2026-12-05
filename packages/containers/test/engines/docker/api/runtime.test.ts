@@ -41,6 +41,17 @@ describe('API runtime', () => {
     expect(await runtime.listByLabel({ key: 'app', value: 'test' })).toEqual(['id']);
   });
 
+  it('always pulls and never rejects a missing image without pulling', async () => {
+    const client = fake();
+    const runtime = createRuntime(async () => client);
+    const signal = new AbortController().signal;
+    await runtime.run({ ...spec, pull: 'always' }, signal);
+    expect(client.pull).toHaveBeenCalledTimes(1);
+    vi.mocked(client.imageExists).mockResolvedValue(false);
+    await expect(runtime.run({ ...spec, pull: 'never' }, signal)).rejects.toThrow(spec.image);
+    expect(client.pull).toHaveBeenCalledTimes(1);
+  });
+
   it('cleans up by id after abort during create', async () => {
     const client = fake();
     const controller = new AbortController();
@@ -82,7 +93,7 @@ describe('API runtime', () => {
     const client = fake();
     vi.mocked(client.create).mockRejectedValue(new Error('secret-password'));
     const result = createRuntime(async () => client).run(spec, new AbortController().signal);
-    await expect(result).rejects.toMatchObject({ message: 'Docker run failed' });
+    await expect(result).rejects.toMatchObject({ message: 'Docker run failed for image image' });
     expect(client.remove).toHaveBeenCalledWith(expect.stringMatching(/^luqu-/));
   });
 

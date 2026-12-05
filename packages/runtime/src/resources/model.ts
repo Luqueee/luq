@@ -82,6 +82,8 @@ export interface Resource<
   readonly config: Config;
   /** Values handed to the provider; a {@link Ref} makes this resource depend on another one. */
   readonly inputs: Readonly<Record<string, string | Ref>>;
+  /** Maximum time in milliseconds for acquisition and readiness; unbounded when omitted. */
+  readonly timeoutMs?: number;
   /** Present on resources that hold structured data; read by `Luqu.introspect`. */
   readonly schema?: SchemaSource;
 }

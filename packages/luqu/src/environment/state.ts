@@ -1,13 +1,16 @@
-import { handle } from '@luqu/runtime';
+import { handle, LuquError } from '@luqu/runtime';
 import type {
   Capabilities,
   ContainerPlugin,
   Environment,
   Handle,
   Importer,
+  Ref,
   Resource,
 } from '@luqu/runtime';
 import type { ScopeKind } from './bindings';
+import { clientOf } from './clients';
+import type { ClientOptions } from './clients';
 import type { ClientFactory } from './clients';
 
 export interface ResourceEntry {
@@ -15,6 +18,7 @@ export interface ResourceEntry {
   readonly build: (handles: Readonly<Record<string, Handle>>) => unknown;
   /** Adds `client` to what the test receives for this resource, built from its outputs. */
   readonly client?: ClientFactory;
+  readonly timeoutMs?: number;
 }
 
 export interface ValueEntry {
@@ -32,6 +36,78 @@ export interface State {
 }
 
 export const rank: Readonly<Record<ScopeKind, number>> = { session: 0, suite: 1, test: 2 };
+export function invoke(fn: unknown, argument: unknown): unknown {
+  if (typeof fn !== 'function') throw new TypeError('Expected a function');
+  const result: unknown = Reflect.apply(fn, undefined, [argument]);
+  return result;
+}
+
+export function fromDefinition(
+  definition: unknown,
+  options?: ClientOptions & { readonly timeoutMs?: number },
+): Entry {
+  const client = clientOf(options);
+  const build =
+    typeof definition === 'function'
+      ? (handles: unknown) => invoke(definition, handles)
+      : () => definition;
+  return {
+    kind: 'resource',
+    build,
+    ...(client ? { client } : {}),
+    ...(options?.timeoutMs === undefined ? {} : { timeoutMs: options.timeoutMs }),
+  };
+}
+
+export function keepClient(entry: ResourceEntry): Pick<ResourceEntry, 'client' | 'timeoutMs'> {
+  return {
+    ...(entry.client ? { client: entry.client } : {}),
+    ...(entry.timeoutMs === undefined ? {} : { timeoutMs: entry.timeoutMs }),
+  };
+}
+
+export function check(
+  state: State,
+  name: string,
+  scope: ScopeKind,
+  needs: readonly string[],
+): void {
+  if (state.entries.has(name))
+    throw new LuquError(
+      'name_taken',
+      `Binding "${name}" already exists in this scope; redefine it with with()`,
+    );
+  for (const need of needs) {
+    const entry = state.entries.get(need);
+    if (!entry)
+      throw new LuquError(
+        'unknown_binding',
+        `Binding "${name}" needs "${need}", which is not bound before it`,
+      );
+    if (entry.kind === 'value' && rank[entry.scope] > rank[scope])
+      throw new LuquError(
+        'scope_violation',
+        `Binding "${name}" (${scope}) cannot need "${need}" (${entry.scope}): it lives shorter`,
+      );
+  }
+}
+
+function repoint(
+  inputs: Resource['inputs'],
+  replaced: ReadonlyMap<object, string>,
+): Resource['inputs'] {
+  const result: Record<string, string | Ref> = {};
+  for (const [key, value] of Object.entries(inputs)) {
+    if (typeof value === 'string' || !('resource' in value)) {
+      result[key] = value;
+      continue;
+    }
+    const binding = replaced.get(value.resource);
+    result[key] =
+      binding === undefined ? value : { type: 'luqu.ref', binding, output: value.output };
+  }
+  return result;
+}
 
 export function isResource(value: unknown): value is Resource {
   return (
@@ -47,15 +123,27 @@ export function isResource(value: unknown): value is Resource {
 export function environment(state: State): Environment {
   const handles: Record<string, Handle> = {};
   const result: Record<string, Resource> = {};
+  const replaced = new Map<object, string>();
   for (const [name, entry] of state.entries) {
     if (entry.kind !== 'resource') continue;
     const built = entry.build({ ...handles });
     if (!isResource(built))
-      throw new Error(
+      throw new LuquError(
+        'invalid_binding',
         `Binding "${name}" is a resource but its factory returned something else; pass { scope } to bind a value`,
       );
-    result[name] = built;
+    replaced.set(built, name);
+    result[name] = entry.timeoutMs === undefined ? built : { ...built, timeoutMs: entry.timeoutMs };
     handles[name] = handle(name);
+  }
+  if (
+    [...state.entries.values()].some(
+      (entry) => entry.kind === 'resource' && entry.timeoutMs !== undefined,
+    )
+  ) {
+    for (const [name, resource] of Object.entries(result)) {
+      result[name] = { ...resource, inputs: repoint(resource.inputs, replaced) };
+    }
   }
   return result;
 }
@@ -73,7 +161,7 @@ export function closure(state: State, names: readonly string[]): Closure {
   const values = new Set<string>();
   const visit = (name: string): void => {
     const entry = state.entries.get(name);
-    if (!entry) throw new Error(`Unknown binding "${name}"`);
+    if (!entry) throw new LuquError('unknown_binding', `Unknown binding "${name}"`);
     if (entry.kind === 'resource') resources.add(name);
     else if (!values.has(name)) {
       entry.needs.forEach(visit);
@@ -95,13 +183,17 @@ export function withSource(state: State, source: ContainerPlugin | Importer): St
   if (!('resources' in source)) {
     const { capabilities } = state;
     if (Object.hasOwn(capabilities, source.capability))
-      throw new Error(`Capability "${source.capability}" is already registered in this scope`);
+      throw new LuquError(
+        'capability_registered',
+        `Capability "${source.capability}" is already registered in this scope`,
+      );
     return { ...state, capabilities: { ...capabilities, containers: source } };
   }
   const importer = source;
   const entries = new Map(state.entries);
   for (const [name, resource] of Object.entries(importer.resources)) {
-    if (entries.has(name)) throw new Error(`Cannot import "${name}": it is already bound`);
+    if (entries.has(name))
+      throw new LuquError('name_taken', `Cannot import "${name}": it is already bound`);
     entries.set(name, { kind: 'resource', build: () => resource });
   }
   return { ...state, entries };

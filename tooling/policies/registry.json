@@ -510,7 +510,11 @@
       "package": "@luqu/runtime",
       "path": "packages/runtime/src/processes",
       "entryPoints": ["packages/runtime/src/processes/index.ts"],
-      "allowedModules": ["@luqu/runtime/resources", "@luqu/runtime/execution"],
+      "allowedModules": [
+        "@luqu/runtime/resources",
+        "@luqu/runtime/execution",
+        "@luqu/runtime/providers"
+      ],
       "effectExecution": true
     },
     {

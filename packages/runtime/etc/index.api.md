@@ -36,6 +36,8 @@ export type { ContainerConformanceCheck, ContainerConformanceOptions, ContainerP
 /** What to run: one container, described independently of the platform that runs it. */
 export interface ContainerSpec {
     readonly image: string;
+    /** Pull only when missing (default), always, or never. */
+    readonly pull?: 'missing' | 'always' | 'never';
     /** Environment variables. They often hold secrets: adapters never put them in errors. */
     readonly env?: Readonly<Record<string, string>>;
     /** Container ports to publish on 127.0.0.1, randomly unless specified in `hostPorts`. */
@@ -116,6 +118,7 @@ export type ContainerPlugin = ContainerRuntime & {
 ## dist/execution/errors.d.ts
 
 ```text
+import { LuquError } from '../resources/index.js';
 /**
  * A resource failed while the session was running.
  *
@@ -123,7 +126,7 @@ export type ContainerPlugin = ContainerRuntime & {
  * had been acquired, so a failure never hides another. `id` is the key of the failing resource in
  * the environment and `phase` the step that failed: `acquire`, `ready` or `release`.
  */
-export declare class ResourceError extends Error {
+export declare class ResourceError extends LuquError {
     readonly id: string;
     readonly phase: 'acquire' | 'ready' | 'release';
     readonly cleanup: ResourceError[];
@@ -194,8 +197,9 @@ export declare function withSession<T>(environment: Environment, use: (session: 
 ## dist/graph/errors.d.ts
 
 ```text
+import { LuquError } from '../resources/index.js';
 /** The resources of an environment reference each other in a loop; `message` shows the loop. */
-export declare class CycleError extends Error {
+export declare class CycleError extends LuquError {
     constructor(path: readonly string[]);
 }
 ```
@@ -252,8 +256,8 @@ export declare function select(environment: Environment, names: readonly string[
 export { service, withEnvironment } from './processes/index.js';
 export type { ServiceOptions, ServiceProcess } from './processes/index.js';
 export { container, external } from './providers/index.js';
-export type { Address, ContainerOptions, ContainerOutputs } from './providers/index.js';
-export { handle, isRow, ref } from './resources/index.js';
+export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers/index.js';
+export { LuquError, handle, isRow, ref } from './resources/index.js';
 export type { AcquireContext, BindingRef, Capabilities, Environment, Handle, Importer, Lease, Provider, Ref, ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Resource, ResourceRef, Row, SchemaSource, TableSchema, Where, } from './resources/index.js';
 export { CycleError, plan, select } from './graph/index.js';
 export { ResourceError, withSession } from './execution/index.js';
@@ -295,6 +299,7 @@ export type { ServiceProcess } from './model.js';
 ## dist/processes/model.d.ts
 
 ```text
+import type { Ready } from '../providers/index.js';
 /** How to start a local HTTP process and when it counts as ready. */
 export interface ServiceProcess {
     /** Working directory. */
@@ -305,11 +310,10 @@ export interface ServiceProcess {
     readonly env?: Readonly<Record<string, string | {
         readonly service: string;
     }>>;
-    /** The process prints `LUQU_READY <url>`; then `path` must answer 2xx within `timeoutMs`. */
-    readonly ready: {
-        readonly path: string;
-        readonly timeoutMs: number;
-    };
+    /** Probe after the process prints `LUQU_READY <url>`; defaults to a 30 second timeout. */
+    readonly ready: Exclude<Ready, {
+        type: 'exec';
+    }>;
 }
 ```
 
@@ -317,6 +321,7 @@ export interface ServiceProcess {
 
 ````text
 import type { Ref, Resource } from '../resources/index.js';
+import type { Ready } from '../providers/index.js';
 import type { ServiceProcess } from './model.js';
 export interface ServiceOptions {
     /** Executable and arguments; no shell is involved. */
@@ -325,17 +330,16 @@ export interface ServiceOptions {
     readonly cwd?: string;
     /** Environment of the process; values may be references to other resources. */
     readonly env?: Readonly<Record<string, string | Ref>>;
-    /** The process announces `LUQU_READY <url>` on stdout; Luqu then waits for `path` to answer 2xx. */
-    readonly ready: {
-        readonly path: string;
-        readonly timeoutMs?: number;
-    };
+    /** Probe the announced URL; timeout defaults to 30 seconds. */
+    readonly ready: Exclude<Ready, {
+        type: 'exec';
+    }>;
 }
 /**
  * A local HTTP process that Luqu starts for the session and stops afterwards.
  *
  * The process picks its own port and prints `LUQU_READY http://127.0.0.1:<port>` on stdout; Luqu
- * then waits for `ready.path` to answer 2xx and exposes the base URL as the `url` output.
+ * then runs the readiness probe and exposes the base URL as the `url` output.
  *
  * @param options - Command, working directory, environment and readiness.
  * @returns A resource with the output `url`. Put references in `env` to start after other resources.
@@ -345,7 +349,7 @@ export interface ServiceOptions {
  *   command: ['go', 'run', '.'],
  *   cwd: './backend',
  *   env: { DATABASE_URL: ref(db, 'url') },
- *   ready: { path: '/health' },
+ *   ready: { type: 'http', path: '/health' },
  * });
  * ```
  */
@@ -357,7 +361,9 @@ export declare function service(options: ServiceOptions): Resource<{
 ## dist/providers/container.d.ts
 
 ````text
+import type { ContainerSpec } from '../containers/index.js';
 import type { Ref, Resource } from '../resources/index.js';
+import type { Ready } from './readiness.js';
 /** Where a published container port is reachable from the test process. */
 export interface Address {
     readonly host: string;
@@ -366,6 +372,8 @@ export interface Address {
 export interface ContainerOptions<Extra extends string = string> {
     /** Image reference, pulled when it is not present. */
     readonly image: string;
+    /** Image pull policy; defaults to `missing`. */
+    readonly pull?: ContainerSpec['pull'];
     /** Container port to publish on 127.0.0.1; it becomes the `port` and `address` outputs. */
     readonly port?: number;
     /**
@@ -378,11 +386,8 @@ export interface ContainerOptions<Extra extends string = string> {
     readonly env?: Readonly<Record<string, string | Ref>>;
     /** Overrides the image command. */
     readonly command?: readonly string[];
-    /** Ready when this command exits 0 inside the container; by default when `port` accepts TCP. */
-    readonly ready?: {
-        readonly exec: readonly string[];
-        readonly timeoutMs?: number;
-    };
+    /** Readiness probe; defaults to TCP with a 30 second timeout. */
+    readonly ready?: Ready;
     /** Extra outputs derived from the published address, such as a connection URL. */
     readonly expose?: Readonly<Record<Extra, (address: Address) => string>>;
 }
@@ -414,7 +419,7 @@ export type ContainerOutputs<Extra extends string = string> = {
  * const redis = container({
  *   image: 'redis:7',
  *   port: 6379,
- *   ready: { exec: ['redis-cli', 'ping'] },
+ *   ready: { type: 'exec', command: ['redis-cli', 'ping'] },
  *   expose: { url: ({ host, port }) => `redis://${host}:${port}` },
  * });
  * ```
@@ -450,11 +455,73 @@ export declare function external<const O extends Record<string, string>>(outputs
 export { container } from './container.js';
 export type { Address, ContainerOptions, ContainerOutputs } from './container.js';
 export { external } from './external.js';
+export { httpReady, tcpOpen, waitUntil } from './readiness.js';
+export type { Ready } from './readiness.js';
+```
+
+## dist/providers/readiness.d.ts
+
+```text
+import { Effect } from 'effect';
+/** A readiness check; HTTP accepts any 2xx unless a status is specified. */
+export type Ready = {
+    readonly type: 'tcp';
+    readonly timeoutMs?: number;
+} | {
+    readonly type: 'exec';
+    readonly command: readonly string[];
+    readonly timeoutMs?: number;
+} | {
+    readonly type: 'http';
+    readonly path: string;
+    readonly status?: number;
+    readonly timeoutMs?: number;
+};
+/** Checks a local HTTP endpoint once. */
+export declare function httpReady(base: string, probe: Extract<Ready, {
+    type: 'http';
+}>, signal: AbortSignal): Promise<true | string>;
+/** One attempt that reports success or a short, secret-free reason it is not ready yet. */
+export type Attempt = (signal: AbortSignal) => Promise<true | string>;
+export interface WaitOptions {
+    readonly what: string;
+    readonly displayTimeoutMs?: number;
+    readonly probe?: string;
+    readonly timeoutMs: number;
+    readonly intervalMs?: number;
+}
+/** Retries `attempt` until it succeeds, the deadline passes or the signal aborts. */
+export declare function waitUntil(attempt: Attempt, options: WaitOptions): Effect.Effect<void, unknown, never>;
+/** Succeeds when a TCP connection to `host:port` opens within one second. */
+export declare function tcpOpen(host: string, port: number, signal: AbortSignal): Promise<true | string>;
+```
+
+## dist/resources/errors.d.ts
+
+```text
+/**
+ * A Luqu failure with a stable machine-readable code and an optional original cause.
+ *
+ * @remarks Codes include `resource_failed`, `dependency_cycle`, `timeout`, `unknown_binding`,
+ * `name_taken`, `scope_violation`, `invalid_binding`, `capability_registered`,
+ * `missing_resource`, `missing_schema`, `migration_failed`, and `missing_output`.
+ */
+export declare class LuquError extends Error {
+    readonly code: string;
+    /**
+     * Creates an error with its code, message and standard error options.
+     * @param code - Stable snake_case identifier.
+     * @param message - Human-readable explanation.
+     * @param options - Standard error options, including the original cause.
+     */
+    constructor(code: string, message: string, options?: ErrorOptions);
+}
 ```
 
 ## dist/resources/index.d.ts
 
 ```text
+export { LuquError } from './errors.js';
 export { handle, ref, refTarget } from './reference.js';
 export { isRow } from './schema.js';
 export type { ColumnSchema, ColumnType, DatabaseClient, DatabaseSchema, Key, Row, SchemaSource, TableSchema, Where, } from './schema.js';
@@ -536,6 +603,8 @@ export interface Resource<Outputs extends Record<string, string> = Record<string
     readonly config: Config;
     /** Values handed to the provider; a {@link Ref} makes this resource depend on another one. */
     readonly inputs: Readonly<Record<string, string | Ref>>;
+    /** Maximum time in milliseconds for acquisition and readiness; unbounded when omitted. */
+    readonly timeoutMs?: number;
     /** Present on resources that hold structured data; read by `Luqu.introspect`. */
     readonly schema?: SchemaSource;
 }
@@ -596,7 +665,7 @@ import type { Environment, Handle, Ref, Resource } from './model.js';
  * @example
  * ```ts
  * const db = handle<{ url: string }>('db');
- * service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { path: '/health' } });
+ * service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { type: 'http', path: '/health' } });
  * ```
  */
 export declare function handle<O extends Record<string, string>>(binding: string): Handle<O>;
@@ -613,7 +682,7 @@ export declare function handle<O extends Record<string, string>>(binding: string
  * @example
  * ```ts
  * const db = postgres();
- * const api = service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { path: '/' } });
+ * const api = service({ command: ['./api'], env: { DATABASE_URL: ref(db, 'url') }, ready: { type: 'http', path: '/' } });
  * ```
  */
 export declare function ref<O extends Record<string, string>, C, K extends keyof NoInfer<O> & string>(target: Resource<O, C> | Handle<O>, output: K): Ref<K>;

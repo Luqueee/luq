@@ -70,8 +70,8 @@ describe('Docker CLI runtime', () => {
     await container.remove(signal);
     await container.remove(signal);
     const calls = await fake.calls();
-    expect(calls[0]?.slice(0, 3)).toEqual(['run', '-d', '--name']);
-    expect(calls[0]?.slice(4)).toEqual([
+    expect(calls[0]?.slice(0, 4)).toEqual(['run', '-d', '--pull=missing', '--name']);
+    expect(calls[0]?.slice(5)).toEqual([
       '--label',
       'owner=a b',
       '-p',
@@ -135,6 +135,6 @@ describe('Docker CLI runtime', () => {
     controller.abort(reason);
     await expect(pending).rejects.toBe(reason);
     const calls = await fake.calls();
-    expect(calls[1]).toEqual(['rm', '-f', calls[0]?.[3]]);
+    expect(calls[1]).toEqual(['rm', '-f', calls[0]?.[4]]);
   });
 });

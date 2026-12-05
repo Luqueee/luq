@@ -7,7 +7,10 @@ const base = {
   defaultImage: 'probe:1',
   defaultPort: 1234,
   outputs: ['url'] as const,
-  build: () => ({ ready: { exec: ['ping'] }, expose: { url: () => 'probe://x' } }),
+  build: () => ({
+    ready: { type: 'exec' as const, command: ['ping'] },
+    expose: { url: () => 'probe://x' },
+  }),
 };
 
 it('only adds schema when introspection is supported', async () => {

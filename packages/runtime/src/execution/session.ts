@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Data, Effect, Result } from 'effect';
 import { plan } from '../graph';
-import { refTarget } from '../resources';
+import { LuquError, refTarget } from '../resources';
 import type { Capabilities, Environment, Lease, Resource } from '../resources';
 import { ResourceError } from './errors';
 import type { Session, SessionOptions } from './model';
@@ -75,16 +75,30 @@ function releaseLease(id: string, resource: Resource, lease: Lease<Outputs>, sta
   );
 }
 
+function waitReady(id: string, state: State, lease: Lease<Outputs>) {
+  if (lease.failed)
+    state.failures.push(
+      lease.failed.catch((cause: unknown) => {
+        const error = new ResourceFailure({ id, phase: 'ready', cause });
+        if (!state.closing) state.controller.abort(error);
+        throw error;
+      }),
+    );
+  return race([lease.ready(state.signal), ...state.failures], state.signal).pipe(
+    Effect.mapError((cause) =>
+      cause instanceof ResourceError || cause instanceof ResourceFailure
+        ? cause
+        : new ResourceFailure({ id, phase: 'ready', cause }),
+    ),
+  );
+}
+
 function acquire(id: string, state: State) {
+  const resource = state.environment[id];
+  if (!resource) return Effect.fail(new Error(`Unknown resource ${id}`));
+  let phase: 'acquire' | 'ready' = 'acquire';
   return Effect.gen(function* () {
-    const resource = yield* Effect.try({
-      try: () => {
-        const found = state.environment[id];
-        if (!found) throw new Error(`Unknown resource ${id}`);
-        return found;
-      },
-      catch: (error) => error,
-    });
+    phase = 'acquire';
     const lease = yield* Effect.acquireRelease(
       Effect.tryPromise({
         try: () =>
@@ -98,23 +112,29 @@ function acquire(id: string, state: State) {
       }),
       (item) => releaseLease(id, resource, item, state),
     );
-    if (lease.failed)
-      state.failures.push(
-        lease.failed.catch((cause: unknown) => {
-          const error = new ResourceFailure({ id, phase: 'ready', cause });
-          if (!state.closing) state.controller.abort(error);
-          throw error;
-        }),
-      );
-    yield* race([lease.ready(state.signal), ...state.failures], state.signal).pipe(
-      Effect.mapError((cause) =>
-        cause instanceof ResourceError || cause instanceof ResourceFailure
-          ? cause
-          : new ResourceFailure({ id, phase: 'ready', cause }),
-      ),
-    );
+    phase = 'ready';
+    yield* waitReady(id, state, lease);
     state.outputs[id] = lease.outputs;
-  }).pipe(Effect.tapError((error) => Effect.sync(() => state.controller.abort(error))));
+  }).pipe(
+    (effect) =>
+      resource.timeoutMs === undefined
+        ? effect
+        : Effect.raceFirst(
+            Effect.interruptible(effect),
+            Effect.sleep(resource.timeoutMs).pipe(
+              Effect.flatMap(() => {
+                const cause = new LuquError(
+                  'timeout',
+                  `Resource ${id} timed out after ${resource.timeoutMs} ms`,
+                );
+                const failure = new ResourceFailure({ id, phase, cause });
+                state.controller.abort(failure);
+                return Effect.fail(failure);
+              }),
+            ),
+          ),
+    Effect.tapError((error) => Effect.sync(() => state.controller.abort(error))),
+  );
 }
 
 function acquireLevel(ids: readonly string[], state: State, concurrency: number) {

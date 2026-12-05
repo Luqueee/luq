@@ -17,7 +17,7 @@ export default defineTestConfig({
             cwd: root,
             command: [process.execPath, 'server.mjs'],
             env: { BILLING_URL: { service: 'billing' } },
-            ready: { path: '/health', timeoutMs: 5000 },
+            ready: { type: 'http', path: '/health', timeoutMs: 5000 },
           },
         },
         billing: {
@@ -27,7 +27,7 @@ export default defineTestConfig({
           },
           process: {
             cwd: root, command: [process.env.BILLING_BINARY],
-            ready: { path: '/health', timeoutMs: 5000 },
+            ready: { type: 'http', path: '/health', timeoutMs: 5000 },
           },
         },
       },

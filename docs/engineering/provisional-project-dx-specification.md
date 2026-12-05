@@ -120,7 +120,7 @@ const api = http.service({
   run: { command: ['go', 'run', '.'], cwd: './backend', port: 8080 },
   env: { DATABASE_URL: db.url },
   contract: http.openapi('./backend/openapi.yaml'),
-  ready: { path: '/health' },
+  ready: { type: 'http', path: '/health' },
 });
 const frontend = web({
   id: 'frontend',

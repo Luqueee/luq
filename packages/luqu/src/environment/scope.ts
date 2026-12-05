@@ -1,4 +1,5 @@
 import { Data, Effect, Exit, Result, Scope } from 'effect';
+import { LuquError } from '@luqu/runtime';
 import { acquire, attach } from './session';
 import { closure, environment, rank } from './state';
 import type { State, ValueEntry } from './state';
@@ -84,7 +85,8 @@ function build(name: string, entry: ValueEntry, all: Values, lifetime: Lifetime)
       if (!all.has(need))
         return yield* Effect.fail(
           new OperationError({
-            cause: new Error(
+            cause: new LuquError(
+              'scope_violation',
               `Binding "${name}" needs "${need}", which is not open in this scope or an enclosing one`,
             ),
           }),
@@ -218,17 +220,22 @@ export async function openChild(
   names: readonly string[],
 ): Promise<Open> {
   if (rank[kind] <= rank[parent.kind])
-    throw new Error(`A ${kind} scope cannot be opened inside a ${parent.kind} scope`);
+    throw new LuquError(
+      'scope_violation',
+      `A ${kind} scope cannot be opened inside a ${parent.kind} scope`,
+    );
   const needed = closure(parent.state, names);
   for (const name of needed.resources)
     if (!parent.all.has(name))
-      throw new Error(
+      throw new LuquError(
+        'missing_resource',
         `Resource "${name}" was not acquired by the session scope; add it to its names`,
       );
   for (const name of needed.values) {
     const entry = parent.state.entries.get(name);
     if (entry?.kind === 'value' && rank[entry.scope] < rank[kind] && !parent.all.has(name))
-      throw new Error(
+      throw new LuquError(
+        'scope_violation',
         `Binding "${name}" (${entry.scope}) was not opened by an enclosing scope; add it to its names`,
       );
   }

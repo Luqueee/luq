@@ -1,6 +1,8 @@
 /** What to run: one container, described independently of the platform that runs it. */
 export interface ContainerSpec {
   readonly image: string;
+  /** Pull only when missing (default), always, or never. */
+  readonly pull?: 'missing' | 'always' | 'never';
   /** Environment variables. They often hold secrets: adapters never put them in errors. */
   readonly env?: Readonly<Record<string, string>>;
   /** Container ports to publish on 127.0.0.1, randomly unless specified in `hostPorts`. */

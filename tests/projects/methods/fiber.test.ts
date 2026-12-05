@@ -64,7 +64,7 @@ it('generates typed clients for Fiber GET, PUT and DELETE routes and calls them'
             process: {
               cwd: root,
               command: [join(root, 'server')],
-              ready: { path: '/health', timeoutMs: 5000 },
+              ready: { type: 'http', path: '/health', timeoutMs: 5000 },
             },
           },
         },

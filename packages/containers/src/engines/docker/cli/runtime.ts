@@ -15,7 +15,7 @@ async function remove(binary: string, id: string, signal?: AbortSignal): Promise
 }
 
 function runArguments(spec: ContainerSpec, name: string): string[] {
-  const args = ['run', '-d', '--name', name];
+  const args = ['run', '-d', `--pull=${spec.pull ?? 'missing'}`, '--name', name];
   for (const [key, value] of Object.entries(spec.labels)) args.push('--label', `${key}=${value}`);
   for (const port of spec.ports)
     args.push('-p', `127.0.0.1:${spec.hostPorts?.[port] ?? ''}:${port}`);
@@ -87,9 +87,8 @@ async function run(
     await remove(binary, name);
     if (signal.aborted) throw signal.reason;
     const ports = Object.values(spec.hostPorts ?? {});
-    if (ports.length)
-      throw new Error(`Docker run failed for host port(s) ${ports.join(', ')}`, { cause: error });
-    throw error;
+    const detail = ports.length ? ` on host port(s) ${ports.join(', ')}` : '';
+    throw new Error(`Docker run failed for image ${spec.image}${detail}`, { cause: error });
   }
 }
 

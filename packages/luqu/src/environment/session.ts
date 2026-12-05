@@ -1,4 +1,4 @@
-import { select, withSession } from '@luqu/runtime';
+import { LuquError, select, withSession } from '@luqu/runtime';
 import type { Capabilities, Environment } from '@luqu/runtime';
 import { Data, Effect, Exit, Result, Scope } from 'effect';
 import type { SessionOutputs } from './bindings';
@@ -51,7 +51,10 @@ export function attach(
   const needed = Object.keys(select(environment, roots));
   const missing = needed.filter((name) => !Object.hasOwn(outputs, name));
   if (missing.length > 0)
-    throw new Error(`The host did not acquire: ${missing.join(', ')}; add them to its names`);
+    throw new LuquError(
+      'missing_resource',
+      `The host did not acquire: ${missing.join(', ')}; add them to its names`,
+    );
   return {
     outputs: Object.fromEntries(Object.entries(outputs).filter(([name]) => needed.includes(name))),
     release: async () => {},
@@ -137,7 +140,10 @@ export async function openScopes<B extends Bindings>(
         try: () => {
           const current = outputs();
           if (!current)
-            throw new Error('Run these tests with `luqu test`: it acquires the project resources');
+            throw new LuquError(
+              'missing_resource',
+              'Run these tests with `luqu test`: it acquires the project resources',
+            );
           return lq.scope('session', names, { outputs: current });
         },
         catch: (error) => error,

@@ -28,7 +28,7 @@ export type {
   ValueOptions,
   Values,
 } from './environment';
-export { container, external, handle, ref, service } from '@luqu/runtime';
+export { LuquError, container, external, handle, ref, service } from '@luqu/runtime';
 export type {
   ColumnSchema,
   ColumnType,

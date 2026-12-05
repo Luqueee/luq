@@ -66,7 +66,7 @@ it('generates typed clients for Gin routes with binding rules and basic auth and
             process: {
               cwd: root,
               command: [join(root, 'server')],
-              ready: { path: '/health', timeoutMs: 5000 },
+              ready: { type: 'http', path: '/health', timeoutMs: 5000 },
             },
           },
         },

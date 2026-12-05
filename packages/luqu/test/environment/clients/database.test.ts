@@ -55,7 +55,9 @@ it('hands the test a client built from the schema, and closes it before the reso
 
 it('keeps the client when a binding is redefined with with()', async () => {
   const order: string[] = [];
-  const lq = luqu.bind('db', external({ url: 'x' }), { schema }).with({ db: database(order) });
+  const lq = luqu
+    .bind('db', external({ url: 'x' }), { schema, timeoutMs: 1000 })
+    .with({ db: database(order) });
   await using env = await lq.start(['db']);
   expect(await env.db.client.find('users')).toEqual([]);
 });

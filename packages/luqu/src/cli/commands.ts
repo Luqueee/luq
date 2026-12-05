@@ -81,7 +81,10 @@ async function runProject(options: {
   const services = Object.fromEntries(
     Object.entries(project.services).map(([id, config]) => [
       id,
-      { ...config.process, cwd: resolve(cwd, config.process.cwd) },
+      {
+        ...config.process,
+        cwd: resolve(cwd, config.process.cwd),
+      },
     ]),
   );
   await withEnvironment(

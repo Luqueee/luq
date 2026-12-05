@@ -156,7 +156,7 @@ export default luqu
       command: ['go', 'run', '.'],
       cwd: './backend',
       env: { DATABASE_URL: ref(db, 'url') },
-      ready: { path: '/health' }, // the process prints `LUQU_READY <url>`
+      ready: { type: 'http', path: '/health' }, // the process prints `LUQU_READY <url>`
     }),
   )
   .bind('frontend', ({ api }) =>

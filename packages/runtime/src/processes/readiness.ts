@@ -1,4 +1,5 @@
-import { Effect, Schedule } from 'effect';
+import { Effect } from 'effect';
+import { httpReady, tcpOpen, waitUntil } from '../providers';
 import type { OwnedChild } from './child';
 import type { ServiceProcess } from './model';
 
@@ -10,42 +11,41 @@ function baseUrl(marker: string): string {
   return url.origin;
 }
 
-function checkHealth(url: URL) {
-  const check = Effect.tryPromise({
-    try: async (signal) => {
-      try {
-        const response = await fetch(url, { signal, redirect: 'manual' });
-        await response.body?.cancel();
-        return response.ok;
-      } catch (error) {
-        if (signal.aborted) throw error;
-        return false;
-      }
-    },
-    catch: (error) => error,
-  });
-  return check.pipe(Effect.repeat({ schedule: Schedule.spaced(50), until: (ready) => ready }));
-}
-
-export function waitForReady(child: OwnedChild, service: ServiceProcess) {
+export function waitForReady(child: OwnedChild, service: ServiceProcess, name: string) {
+  const timeoutMs = service.ready.timeoutMs ?? 30_000;
+  const deadline = Date.now() + timeoutMs;
   const stopped = Effect.promise(() => child.stopped).pipe(
     Effect.flatMap((error) => Effect.fail(error)),
   );
   return Effect.gen(function* () {
-    const marker = yield* Effect.promise(() => child.marker);
+    const marker = yield* Effect.promise(() => child.marker).pipe(
+      Effect.timeoutOrElse({
+        duration: timeoutMs,
+        orElse: () =>
+          Effect.fail(
+            new Error(
+              `"${name}" was not ready within ${timeoutMs} ms (${service.ready.type}: no ready marker)`,
+            ),
+          ),
+      }),
+    );
     const base = yield* Effect.try({ try: () => baseUrl(marker), catch: (error) => error });
-    if (!service.ready.path.startsWith('/') || service.ready.path.startsWith('//'))
-      return yield* Effect.fail(new Error('Readiness path must be a local absolute path'));
-    const url = new URL(service.ready.path, base);
-    if (url.origin !== base) return yield* Effect.fail(new Error('Readiness path must be local'));
-    yield* checkHealth(url);
+    const probe = service.ready;
+    yield* waitUntil(
+      async (signal) => {
+        if (probe.type === 'http') return httpReady(base, probe, signal);
+        const url = new URL(base);
+        const result = await tcpOpen(url.hostname, Number(url.port), signal);
+        return result === true ? true : `tcp ${result}`;
+      },
+      {
+        what: `"${name}"`,
+        timeoutMs: Math.max(0, deadline - Date.now()),
+        displayTimeoutMs: timeoutMs,
+        probe: probe.type,
+        intervalMs: 50,
+      },
+    );
     return base;
-  }).pipe(
-    Effect.raceFirst(stopped),
-    Effect.timeoutOrElse({
-      duration: service.ready.timeoutMs,
-      orElse: () =>
-        Effect.fail(new DOMException('The operation was aborted due to timeout', 'TimeoutError')),
-    }),
-  );
+  }).pipe(Effect.raceFirst(stopped));
 }

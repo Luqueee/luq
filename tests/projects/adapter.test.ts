@@ -40,7 +40,7 @@ async function configure(
     export default defineTestConfig({ adapters: [adapter], projects: { demo: {
       include: ['example.test.ts'], services: { api: {
         source: { kind: ${JSON.stringify(kind)}, custom: 'option' },
-        process: { cwd: '.', command: ['node'], ready: { path: '/', timeoutMs: 1000 } },
+        process: { cwd: '.', command: ['node'], ready: { type: 'http', path: '/', timeoutMs: 1000 } },
       } },
     } } });
   `,

@@ -30,7 +30,11 @@ export const redis = defineContainerResource({
     const login = password === undefined ? '' : `:${encodeURIComponent(password)}@`;
     return {
       ...(password === undefined ? {} : { command: ['redis-server', '--requirepass', password] }),
-      ready: { exec: ['redis-cli', '-h', '127.0.0.1', ...auth, 'ping'], timeoutMs: 30_000 },
+      ready: {
+        type: 'exec',
+        command: ['redis-cli', '-h', '127.0.0.1', ...auth, 'ping'],
+        timeoutMs: 30_000,
+      },
       expose: { url: ({ host, port }) => `redis://${login}${host}:${port}` },
     };
   },

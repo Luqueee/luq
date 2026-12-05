@@ -1,8 +1,8 @@
-import { container, ref } from '@luqu/runtime';
+import { LuquError, container, ref } from '@luqu/runtime';
 import type { ContainerPlugin, Ref, Resource } from '@luqu/runtime';
 import { describe, expect, it } from 'vitest';
 import { luqu } from '../../src/environment';
-import type { Bindings, Luqu, ScopeKind, ValueOptions } from '../../src/environment';
+import type { Bindings, Luqu } from '../../src/environment';
 
 type Outputs = { url: string; seen: string };
 
@@ -40,11 +40,7 @@ function probe(
 function untyped(lq: Luqu<Bindings>): {
   start(names: readonly string[]): Promise<unknown>;
   with(overrides: Record<string, unknown>): unknown;
-  bind(
-    name: string,
-    factory: () => unknown,
-    options: ValueOptions<ScopeKind, readonly string[]>,
-  ): unknown;
+  bind(name: string, factory: () => unknown, options: Readonly<Record<string, unknown>>): unknown;
 } {
   return lq;
 }
@@ -101,6 +97,45 @@ describe('start', () => {
     await expect(lq.start(['api'])).rejects.toMatchObject({ id: 'api', phase: 'acquire' });
     expect(log).toEqual(['acquire db', 'release db']);
   });
+  it('keeps the timeout on a redefined binding and releases all acquired resources', async () => {
+    const log: string[] = [];
+    const base = probe(log, 'base');
+    const slow = probe(log, 'slow', { db: ref(base, 'url') });
+    const replacement: Resource<Outputs> = {
+      ...slow,
+      provider: {
+        ...slow.provider,
+        async acquire(config, inputs, context) {
+          const lease = await slow.provider.acquire(config, inputs, context);
+          return { ...lease, ready: () => new Promise<void>(() => {}) };
+        },
+      },
+    };
+    const lq = luqu
+      .bind('db', base, { timeoutMs: 500 })
+      .bind('api', slow, { timeoutMs: 20 })
+      .with({ api: replacement });
+    await expect(lq.start(['api'])).rejects.toMatchObject({
+      code: 'resource_failed',
+      id: 'api',
+      phase: 'ready',
+      cause: { code: 'timeout' },
+    });
+    expect(log).toEqual(['acquire base', 'acquire slow', 'release slow', 'release base']);
+  });
+
+  it('reports binding failures with stable codes', async () => {
+    const lq = project([]);
+    await expect(untyped(lq).start(['missing'])).rejects.toMatchObject({
+      code: 'unknown_binding',
+    });
+    try {
+      lq.bind('db', probe([], 'duplicate'));
+    } catch (error) {
+      expect(error).toBeInstanceOf(LuquError);
+      expect(error).toMatchObject({ code: 'name_taken' });
+    }
+  });
 });
 
 describe('with', () => {
@@ -134,7 +169,10 @@ describe('composition', () => {
     const runs: string[] = [];
     const lq = luqu
       .use(fakePlatform(runs))
-      .bind('box', container({ image: 'busybox', port: 5432, ready: { exec: ['true'] } }));
+      .bind(
+        'box',
+        container({ image: 'busybox', port: 5432, ready: { type: 'exec', command: ['true'] } }),
+      );
     {
       await using env = await lq.start(['box']);
       expect(env.box.address).toBe('127.0.0.1:40000');

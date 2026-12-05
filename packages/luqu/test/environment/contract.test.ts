@@ -38,7 +38,10 @@ describe('a resource bound with a contract', () => {
   });
 
   it('keeps the client when the resource is redefined with with()', async () => {
-    const lq = luqu.bind('api', external({ url: 'http://127.0.0.1:1' }), { contract });
+    const lq = luqu.bind('api', external({ url: 'http://127.0.0.1:1' }), {
+      contract,
+      timeoutMs: 1000,
+    });
     await using env = await lq.with({ api: external({ url }) }).start(['api']);
     expect(await env.api.client.call('hello')).toBe('world');
   });

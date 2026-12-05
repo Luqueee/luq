@@ -28,7 +28,7 @@ export default luqu
     service({
       command: [process.execPath, 'server.cjs'],
       env: { DATABASE_URL: ref(db, 'url') },
-      ready: { path: '/health', timeoutMs: 5000 },
+      ready: { type: 'http', path: '/health', timeoutMs: 5000 },
     }),
   )
   .value(

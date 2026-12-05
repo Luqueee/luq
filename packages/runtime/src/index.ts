@@ -1,8 +1,8 @@
 export { service, withEnvironment } from './processes';
 export type { ServiceOptions, ServiceProcess } from './processes';
 export { container, external } from './providers';
-export type { Address, ContainerOptions, ContainerOutputs } from './providers';
-export { handle, isRow, ref } from './resources';
+export type { Address, ContainerOptions, ContainerOutputs, Ready } from './providers';
+export { LuquError, handle, isRow, ref } from './resources';
 export type {
   AcquireContext,
   BindingRef,

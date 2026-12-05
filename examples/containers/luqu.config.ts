@@ -11,7 +11,7 @@ const lq = luqu
     service({
       command: [process.execPath, fileURLToPath(new URL('../servers/echo.ts', import.meta.url))],
       env: { DATABASE_URL: ref(db, 'url') },
-      ready: { path: '/health', timeoutMs: 5000 },
+      ready: { type: 'http', path: '/health', timeoutMs: 5000 },
     }),
   );
 
