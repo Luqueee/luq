@@ -48,12 +48,16 @@ A technology (test runner, database, container engine, protocol, importer) is a 
 
 ## Workflow
 
-1. Read the relevant behavior specs, engineering policy, owning README, applicable ADRs and local instructions.
-2. Locate the existing module and permitted dependencies; make the smallest cohesive change.
-3. Add behavior/type/conformance tests as applicable; update docs and approved API reports intentionally.
-4. Run focused checks and `bun run verify:fast`; run additional applicable checks from §21. During Phase 0, implement real checks before claiming they exist.
-5. Report what changed, actual commands/results, untested paths and blockers.
+Behavior changes follow OpenSpec, using the project-local skills in `.agents/skills/` (start from `openspec`):
+
+1. **Explore** (optional) the problem with `openspec-explore`; read the relevant behavior specs, engineering policy, owning README, applicable ADRs and local instructions first.
+2. **Propose** with `openspec-propose`: one delta spec per affected capability under `openspec/changes/<name>/specs/` and a `plan.md` split into verified phases. Resolve decisions that need maintainer approval before implementing; a proposal approves no new API, package or module boundary, or policy exception.
+3. **Apply** one phase at a time with `openspec-apply-change`: smallest cohesive change in the permitted module, with the behavior/type/conformance tests it needs and updated docs and approved API reports. Stop after each phase.
+4. **Verify**: run focused checks, `bun run verify:fast` and the other applicable checks from §21; report what changed, actual commands and results, untested paths and blockers.
+5. **Sync and archive** (`openspec-sync-specs`, `openspec-archive-change`) only after review, so `openspec/specs/` keeps describing implemented behavior.
 6. Merge pull requests with squash and merge. Delete the source branch after merging; GitHub does this automatically for eligible branches in this repository.
+
+A change with no observable behavior (refactor, tooling, CI, docs, tests) needs no delta: record `skip_specs: true` in the change's `.openspec.yaml` instead of inventing one. Always run `bun run check:specs` (part of `verify:fast`) when specs or changes are touched. Do not commit or publish as part of the workflow without authorization.
 
 ## Hard boundaries
 
